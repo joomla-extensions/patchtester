@@ -34,7 +34,10 @@ function usage($command)
     echo PHP_EOL;
 }
 
-$manifestFile     = '/src/administrator/components/com_patchtester/patchtester.xml';
+$manifestFiles    = [
+    '/src/administrator/components/com_patchtester/patchtester.xml',
+    '/src/plugins/console/patchtester/patchtester.xml',
+];
 $updateServerFile = '/manifest.xml';
 
 // Check arguments (exit if incorrect cli arguments).
@@ -92,16 +95,18 @@ echo PHP_EOL;
 
 $rootPath = dirname(__DIR__, 2);
 
-// Updates the version and creation date in the component manifest file.
-if (file_exists($rootPath . $manifestFile)) {
-    $fileContents = file_get_contents($rootPath . $manifestFile);
-    $fileContents = preg_replace('#<version>[^<]*</version>#', '<version>' . $version['main'] . '.' . $version['dev_devel'] . '</version>', $fileContents);
-    $fileContents = preg_replace('#<creationDate>[^<]*</creationDate>#', '<creationDate>' . $version['credate'] . '</creationDate>', $fileContents);
-    file_put_contents($rootPath . $manifestFile, $fileContents);
+// Updates the version and creation date in the manifest files of the component and the plugin.
+foreach ($manifestFiles as $manifestFile) {
+    if (file_exists($rootPath . $manifestFile)) {
+        $fileContents = file_get_contents($rootPath . $manifestFile);
+        $fileContents = preg_replace('#<version>[^<]*</version>#', '<version>' . $version['main'] . '.' . $version['dev_devel'] . '</version>', $fileContents);
+        $fileContents = preg_replace('#<creationDate>[^<]*</creationDate>#', '<creationDate>' . $version['credate'] . '</creationDate>', $fileContents);
+        file_put_contents($rootPath . $manifestFile, $fileContents);
+    }
 }
 
 // Replaces the `__DEPLOY_VERSION__` marker with the "release" version number
-system('cd ' . $rootPath . ' && find src/administrator -name "*.php" -type f -exec sed -i "s/__DEPLOY_VERSION__/' . $version['release'] . '/g" "{}" \;');
+system('cd ' . $rootPath . ' && find src/administrator src/plugins -name "*.php" -type f -exec sed -i "s/__DEPLOY_VERSION__/' . $version['release'] . '/g" "{}" \;');
 
 // If not instructed to exclude it, update the update server's manifest
 if (!isset($opts['exclude-manifest'])) {
