@@ -32,6 +32,13 @@ foreach ($this->items as $i => $item) :
               </span>
                 <?php
             endif; ?>
+            <?php if ($item->is_npm) :
+                ?>
+             <span class="badge bg-warning text-dark">
+                    <?php echo Text::_('COM_PATCHTESTER_NPM'); ?>
+              </span>
+                <?php
+            endif; ?>
         </th>
       <td>
             <span><?php echo $this->escape($item->title); ?></span>
@@ -137,16 +144,7 @@ foreach ($this->items as $i => $item) :
             endif; ?>
       </td>
       <td class="text-center">
-          <?php $hideButton = function ($labels) {
-    foreach ($labels as $label) {
-        if (in_array(strtolower($label->name), ['npm resource changed', 'composer dependency changed', 'rtc'])) {
-            return true;
-        }
-    }
-
-    return false;
-          };?>
-          <?php if ($this->settings->get('advanced', 0) || !$hideButton($item->labels)) : ?>
+          <?php if ($this->settings->get('advanced', 0) || (!$item->is_npm && !$item->is_rtc)) : ?>
                 <?php if ($item->applied) :
                     ?>
                   <button type="button" class="btn btn-sm btn-success submitPatch"

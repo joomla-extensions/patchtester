@@ -9,6 +9,7 @@
 
 namespace Joomla\Component\Patchtester\Administrator\Model;
 
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\ListModel;
@@ -390,12 +391,13 @@ class PullsModel extends ListModel
             return ['complete' => true];
         }
 
-        $data   = [];
-        $labels = [];
+        $data     = [];
+        $labels   = [];
+        $vuePulls = $this->getPullsWithVueFiles(array_column($pulls, 'number'));
         foreach ($pulls as $pull) {
             // Check if this PR is RTC and has a `PR-` branch label
             $isRTC  = false;
-            $isNPM  = false;
+            $isNPM  = \in_array((int) $pull->number, $vuePulls, true);
             $branch = $pull->base->ref;
             foreach ($pull->labels as $label) {
                 if (strtolower($label->name) === 'rtc') {
@@ -494,6 +496,48 @@ class PullsModel extends ListModel
             'page'     => ($page + 1),
             'lastPage' => $lastPage ?? false,
         ];
+    }
+
+    /**
+     * Get the pull requests which change Vue files, these files need to be compiled before they can be tested
+     *
+     * @param   int[]  $pullIds  The pull request numbers to check
+     *
+     * @return  int[]  The numbers of the pull requests with Vue files
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function getPullsWithVueFiles(array $pullIds): array
+    {
+        // The list of files is only available for authenticated requests
+        if (!ComponentHelper::getParams('com_patchtester')->get('gh_token', '')) {
+            return [];
+        }
+
+        try {
+            $response = Helper::initializeGithub()->getFilePathsForPullRequests(
+                $this->getState()->get('github_user'),
+                $this->getState()->get('github_repo'),
+                $pullIds
+            );
+        } catch (UnexpectedResponse | \RuntimeException) {
+            // Not being able to check the files should not prevent fetching the pull requests
+            return [];
+        }
+
+        $result   = json_decode((string) $response->getBody());
+        $vuePulls = [];
+
+        foreach ($result->data->repository ?? [] as $pull) {
+            foreach ($pull->files->nodes ?? [] as $file) {
+                if (str_ends_with($file->path, '.vue')) {
+                    $vuePulls[] = (int) $pull->number;
+                    break;
+                }
+            }
+        }
+
+        return $vuePulls;
     }
 
     /**
