@@ -796,7 +796,8 @@ class PullModel extends BaseDatabaseModel
             }
 
             $parsedFiles[] = (object)[
-                'action'       => $file->status,
+                // GitHub uses the status `removed` for deleted files
+                'action'       => $file->status === 'removed' ? 'deleted' : $file->status,
                 'filename'     => $prodFileName,
                 'repofilename' => $file->filename,
                 'fileurl'      => $file->contents_url,
