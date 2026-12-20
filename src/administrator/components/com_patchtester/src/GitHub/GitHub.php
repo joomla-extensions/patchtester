@@ -238,18 +238,22 @@ class GitHub
      *
      * @param   string  $user     The name of the owner of the GitHub repository.
      * @param   string  $repo     The name of the GitHub repository.
-     * @param   int[]   $pullIds  The pull request numbers, with a maximum of 100.
+     * @param   array   $cursors  The cursor after which to get the files, or null for the first files, indexed by pull request number.
      *
      * @return  Response
      *
      * @since   __DEPLOY_VERSION__
      */
-    public function getFilePathsForPullRequests(string $user, string $repo, array $pullIds): Response
+    public function getFilePathsForPullRequests(string $user, string $repo, array $cursors): Response
     {
         $pulls = '';
 
-        foreach ($pullIds as $pullId) {
-            $pulls .= \sprintf(' pull%1$d: pullRequest(number: %1$d) { number files(first: 100) { nodes { path } } }', $pullId);
+        foreach ($cursors as $pullId => $cursor) {
+            $pulls .= \sprintf(
+                ' pull%1$d: pullRequest(number: %1$d) { number files(first: 100, after: %2$s) { nodes { path } pageInfo { hasNextPage endCursor } } }',
+                $pullId,
+                json_encode($cursor)
+            );
         }
 
         $query = 'query ($user: String!, $repo: String!) { repository(owner: $user, name: $repo) {' . $pulls . ' } }';

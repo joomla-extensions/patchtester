@@ -12,6 +12,7 @@ namespace Joomla\Component\Patchtester\Administrator\Model;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\Component\Patchtester\Administrator\Exception\UnexpectedResponse;
 use Joomla\Component\Patchtester\Administrator\GithubCredentialsTrait;
@@ -514,30 +515,67 @@ class PullsModel extends ListModel
             return [];
         }
 
-        try {
-            $response = Helper::initializeGithub()->getFilePathsForPullRequests(
-                $this->getState()->get('github_user'),
-                $this->getState()->get('github_repo'),
-                $pullIds
-            );
-        } catch (UnexpectedResponse | \RuntimeException) {
-            // Not being able to check the files should not prevent fetching the pull requests
-            return [];
-        }
-
-        $result   = json_decode((string) $response->getBody());
         $vuePulls = [];
+        $pending  = array_fill_keys($pullIds, null);
 
-        foreach ($result->data->repository ?? [] as $pull) {
-            foreach ($pull->files->nodes ?? [] as $file) {
-                if (str_ends_with($file->path, '.vue')) {
-                    $vuePulls[] = (int) $pull->number;
-                    break;
+        try {
+            $github = Helper::initializeGithub();
+
+            while ($pending) {
+                // Use small batches to stay within the time limit of GitHub
+                $batch    = \array_slice($pending, 0, 50, true);
+                $pending  = array_diff_key($pending, $batch);
+                $response = $github->getFilePathsForPullRequests(
+                    $this->getState()->get('github_user'),
+                    $this->getState()->get('github_repo'),
+                    $batch
+                );
+                $result   = json_decode((string) $response->getBody(), false, 512, JSON_THROW_ON_ERROR);
+
+                // GraphQL reports errors with a successful HTTP status, the result can still contain usable data
+                if (!empty($result->errors)) {
+                    $this->logVueCheckError(implode(' ', array_column($result->errors, 'message')));
+                }
+
+                foreach ($result->data->repository ?? [] as $pull) {
+                    foreach ($pull->files->nodes ?? [] as $file) {
+                        if (str_ends_with($file->path, '.vue')) {
+                            $vuePulls[] = (int) $pull->number;
+                            continue 2;
+                        }
+                    }
+
+                    // Check the remaining files of large pull requests
+                    if ($pull->files->pageInfo->hasNextPage ?? false) {
+                        $pending[(int) $pull->number] = $pull->files->pageInfo->endCursor;
+                    }
                 }
             }
+        } catch (\Throwable $exception) {
+            // Not being able to check the files should never prevent fetching the pull requests
+            $this->logVueCheckError($exception->getMessage());
         }
 
         return $vuePulls;
+    }
+
+    /**
+     * Log that the files of the pull requests could not be checked completely
+     *
+     * @param   string  $message  The error message
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function logVueCheckError(string $message): void
+    {
+        try {
+            Log::addLogger(['text_file' => 'com_patchtester.php'], Log::ALL, ['com_patchtester']);
+            Log::add('Could not check all pull requests for Vue files: ' . $message, Log::WARNING, 'com_patchtester');
+        } catch (\RuntimeException) {
+            // The log file is not writable
+        }
     }
 
     /**
