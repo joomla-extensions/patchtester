@@ -6,4 +6,4 @@ CREATE TABLE IF NOT EXISTS "#__patchtester_pulls_labels" (
     PRIMARY KEY ("id")
 );
 
-ALTER TABLE "#__patchtester_pulls" ADD COLUMN "is_npm" smallint DEFAULT 1 NOT NULL /** CAN FAIL **/;
+ALTER TABLE "#__patchtester_pulls" ADD COLUMN "is_npm" smallint DEFAULT 0 NOT NULL /** CAN FAIL **/;
