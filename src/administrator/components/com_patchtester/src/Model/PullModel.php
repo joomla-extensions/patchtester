@@ -540,18 +540,25 @@ class PullModel extends BaseDatabaseModel
             return false;
         }
 
-        foreach ($parsedFiles as $file) {
+        $missingFiles = [];
+        foreach ($parsedFiles as $key => $file) {
             switch ($file->action) {
                 case 'deleted':
-                    if (!file_exists(JPATH_ROOT . '/' . $file->filename)) {
+                    // If the backup file already exists, another patch changed or deleted this file
+                    if (file_exists(JPATH_COMPONENT . '/backups/' . md5($file->filename) . '.txt')) {
                         throw new \RuntimeException(
                             Text::sprintf(
-                                'COM_PATCHTESTER_FILE_DELETED_DOES_NOT_EXIST_S',
+                                'COM_PATCHTESTER_CONFLICT_S',
                                 $file->filename
                             )
                         );
                     }
 
+                    // There is nothing to delete, back up or restore if the file is not part of this site
+                    if (!file_exists(JPATH_ROOT . '/' . $file->filename)) {
+                        $missingFiles[] = $file->filename;
+                        unset($parsedFiles[$key]);
+                    }
 
                     break;
                 case 'added':
@@ -612,6 +619,18 @@ class PullModel extends BaseDatabaseModel
 
                     break;
             }
+        }
+
+        foreach ($missingFiles as $missingFile) {
+            Factory::getApplication()->enqueueMessage(
+                Text::sprintf('COM_PATCHTESTER_FILE_DELETED_DOES_NOT_EXIST_S', $missingFile),
+                'warning'
+            );
+        }
+
+        $parsedFiles = array_values($parsedFiles);
+        if (!\count($parsedFiles)) {
+            return false;
         }
 
         // At this point, we have ensured that we have all the new files and there are no conflicts
