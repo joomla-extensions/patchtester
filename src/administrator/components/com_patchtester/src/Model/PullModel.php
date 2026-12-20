@@ -774,15 +774,13 @@ class PullModel extends BaseDatabaseModel
     {
         $parsedFiles = [];
         /*
-        * Check if the patch tester is running in a development environment
+        * Check if the patch tester is running in a full development checkout
         * If we are not in development, we'll need to check the exclusion lists
+        * The installation folder alone is not enough, e.g. a nightly build has it without the other development files
         */
-        $isDev = file_exists(JPATH_INSTALLATION . '/index.php');
+        $isDev = file_exists(JPATH_INSTALLATION . '/index.php') && is_dir(JPATH_ROOT . '/tests');
         foreach ($files as $file) {
-            $nonProductionPath = $this->getNonProductionPath($file->filename);
-
-            // The installation folder can be present without the other development files, e.g. when using a nightly build
-            if ($nonProductionPath !== null && (!$isDev || !file_exists(JPATH_ROOT . '/' . $nonProductionPath))) {
+            if (!$isDev && $this->isNonProductionFile($file->filename)) {
                 continue;
             }
 
@@ -821,27 +819,27 @@ class PullModel extends BaseDatabaseModel
     }
 
     /**
-     * Get the non-production file or folder a repository file belongs to
+     * Check if a repository file is not part of an installed site
      *
      * @param   string  $filename  The filename relative to the repository root
      *
-     * @return  string|null  The non-production file or folder | Null if the file is a production file.
+     * @return  bool  True if the file is a non-production file | False otherwise.
      *
      * @since   __DEPLOY_VERSION__
      */
-    private function getNonProductionPath(string $filename): ?string
+    private function isNonProductionFile(string $filename): bool
     {
         if (\in_array($filename, $this->nonProductionFiles, true)) {
-            return $filename;
+            return true;
         }
 
         foreach ($this->nonProductionFolders as $folder) {
             if (str_starts_with($filename, $folder . '/')) {
-                return $folder;
+                return true;
             }
         }
 
-        return null;
+        return false;
     }
 
     /**
