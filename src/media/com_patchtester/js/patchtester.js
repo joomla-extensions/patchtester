@@ -10,7 +10,7 @@ if (typeof Joomla === 'undefined') {
 }
 
 Joomla.submitbutton = (task) => {
-  if (task !== 'reset' || confirm(Joomla.JText._('COM_PATCHTESTER_CONFIRM_RESET', 'Resetting will attempt to revert all applied patches and removes all backed up files. This may result in a corrupted environment. Are you sure you want to continue?'))) {
+  if (task !== 'reset.reset' || confirm(Joomla.Text._('COM_PATCHTESTER_CONFIRM_RESET', 'Resetting will attempt to revert all applied patches and removes all backed up files. This may result in a corrupted environment. Are you sure you want to continue?'))) {
     Joomla.submitform(task);
   }
 };

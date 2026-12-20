@@ -23,6 +23,7 @@ $wa->useScript('com_patchtester.admin-fetcher-modal');
 HTMLHelper::_('behavior.core');
 //HTMLHelper::_('script', 'com_patchtester/fetcher.js', ['version' => 'auto', 'relative' => true]);
 Text::script('COM_PATCHTESTER_FETCH_AN_ERROR_HAS_OCCURRED');
+Text::script('COM_PATCHTESTER_NO_ERROR_RETURNED');
 
 ?>
 
