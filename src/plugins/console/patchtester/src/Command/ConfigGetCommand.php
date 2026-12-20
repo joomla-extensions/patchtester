@@ -13,6 +13,7 @@ use Joomla\Console\Command\AbstractCommand;
 use Joomla\Plugin\Console\Patchtester\Options;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -58,9 +59,11 @@ class ConfigGetCommand extends AbstractCommand
     {
         $this->setDescription('Display the value of a Patch Tester option');
         $this->addArgument('option', InputArgument::REQUIRED, 'Name of the option');
+        $this->addOption('reveal', null, InputOption::VALUE_NONE, 'Display the token instead of masking it');
         $this->setHelp(
             "The <info>%command.name%</info> command displays the value of a Patch Tester option\n"
-            . "Usage: <info>php %command.full_name% <option></info>"
+            . "Usage: <info>php %command.full_name% <option></info>\n"
+            . "The token is masked, use the <info>--reveal</info> option to display it"
         );
     }
 
@@ -86,7 +89,14 @@ class ConfigGetCommand extends AbstractCommand
             return 1;
         }
 
-        $io->writeln($options[$name], OutputInterface::OUTPUT_RAW);
+        $value = $options[$name];
+
+        // Do not expose the token in e.g. the log of a build server, unless explicitly requested
+        if ($name === 'gh_token' && $value !== '' && !$input->getOption('reveal')) {
+            $value = '********';
+        }
+
+        $io->writeln($value, OutputInterface::OUTPUT_RAW);
 
         return 0;
     }
