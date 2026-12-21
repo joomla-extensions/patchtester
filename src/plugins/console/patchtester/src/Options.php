@@ -11,6 +11,7 @@ namespace Joomla\Plugin\Console\Patchtester;
 
 use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Table\Extension;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
@@ -74,7 +75,7 @@ class Options
 
         if (!isset($fields[$name])) {
             throw new \InvalidArgumentException(
-                \sprintf('Unknown option "%s". Available options: %s', $name, implode(', ', array_keys($fields)))
+                Text::sprintf('PLG_CONSOLE_PATCHTESTER_ERROR_UNKNOWN_OPTION', $name, implode(', ', array_keys($fields)))
             );
         }
 
@@ -86,7 +87,7 @@ class Options
 
         if ($allowed && !\in_array($value, $allowed, true)) {
             throw new \InvalidArgumentException(
-                \sprintf('Invalid value "%s" for option "%s". Allowed values: "%s"', $value, $name, implode('", "', $allowed))
+                Text::sprintf('PLG_CONSOLE_PATCHTESTER_ERROR_INVALID_VALUE', $value, $name, implode('", "', $allowed))
             );
         }
 
@@ -104,7 +105,7 @@ class Options
         $extension->params = (string) $params;
 
         if (!$extension->store()) {
-            throw new \RuntimeException('The options could not be saved.');
+            throw new \RuntimeException(Text::_('PLG_CONSOLE_PATCHTESTER_ERROR_SAVE_FAILED'));
         }
 
         // The component parameters are cached in this group
@@ -126,7 +127,7 @@ class Options
         $xml = simplexml_load_file(JPATH_ADMINISTRATOR . '/components/com_patchtester/config.xml');
 
         if ($xml === false) {
-            throw new \RuntimeException('The configuration file of the Patch Tester could not be read.');
+            throw new \RuntimeException(Text::_('PLG_CONSOLE_PATCHTESTER_ERROR_CONFIG_UNREADABLE'));
         }
 
         $fields = [];
@@ -152,7 +153,7 @@ class Options
         $extension = new Extension($this->db);
 
         if (!$extension->load(['type' => 'component', 'element' => 'com_patchtester'])) {
-            throw new \RuntimeException('The Patch Tester component is not installed.');
+            throw new \RuntimeException(Text::_('PLG_CONSOLE_PATCHTESTER_ERROR_NOT_INSTALLED'));
         }
 
         return $extension;

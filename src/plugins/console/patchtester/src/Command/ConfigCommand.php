@@ -9,6 +9,7 @@
 
 namespace Joomla\Plugin\Console\Patchtester\Command;
 
+use Joomla\CMS\Language\Text;
 use Joomla\Console\Command\AbstractCommand;
 use Joomla\Plugin\Console\Patchtester\Options;
 use Symfony\Component\Console\Input\InputInterface;
@@ -55,10 +56,10 @@ class ConfigCommand extends AbstractCommand
      */
     protected function configure(): void
     {
-        $this->setDescription('List the options of the Patch Tester');
+        $this->setDescription(Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_DESC'));
         $this->setHelp(
-            "The <info>%command.name%</info> command lists the options of the Patch Tester\n"
-            . "Usage: <info>php %command.full_name%</info>"
+            Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_HELP') . "\n"
+            . Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_HELP_USAGE')
         );
     }
 
@@ -82,8 +83,8 @@ class ConfigCommand extends AbstractCommand
             $rows[] = [$name, $name === 'gh_token' && $value !== '' ? '********' : $value];
         }
 
-        $io->title('Patch Tester options');
-        $io->table(['Option', 'Value'], $rows);
+        $io->title(Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_TITLE'));
+        $io->table([Text::_('PLG_CONSOLE_PATCHTESTER_HEADING_OPTION'), Text::_('PLG_CONSOLE_PATCHTESTER_HEADING_VALUE')], $rows);
 
         return 0;
     }
