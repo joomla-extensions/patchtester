@@ -9,6 +9,7 @@
 
 namespace Joomla\Plugin\Console\Patchtester\Command;
 
+use Joomla\CMS\Language\Text;
 use Joomla\Console\Command\AbstractCommand;
 use Joomla\Plugin\Console\Patchtester\Options;
 use Symfony\Component\Console\Input\InputArgument;
@@ -57,13 +58,13 @@ class ConfigGetCommand extends AbstractCommand
      */
     protected function configure(): void
     {
-        $this->setDescription('Display the value of a Patch Tester option');
-        $this->addArgument('option', InputArgument::REQUIRED, 'Name of the option');
-        $this->addOption('reveal', null, InputOption::VALUE_NONE, 'Display the token instead of masking it');
+        $this->setDescription(Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_GET_DESC'));
+        $this->addArgument('option', InputArgument::REQUIRED, Text::_('PLG_CONSOLE_PATCHTESTER_ARGUMENT_OPTION'));
+        $this->addOption('reveal', null, InputOption::VALUE_NONE, Text::_('PLG_CONSOLE_PATCHTESTER_OPTION_REVEAL'));
         $this->setHelp(
-            "The <info>%command.name%</info> command displays the value of a Patch Tester option\n"
-            . "Usage: <info>php %command.full_name% <option></info>\n"
-            . "The token is masked, use the <info>--reveal</info> option to display it"
+            Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_GET_HELP') . "\n"
+            . Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_GET_HELP_USAGE') . "\n"
+            . Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_GET_HELP_REVEAL')
         );
     }
 
@@ -84,7 +85,7 @@ class ConfigGetCommand extends AbstractCommand
         $options = $this->options->getAll();
 
         if (!isset($options[$name])) {
-            $io->error(\sprintf('Unknown option "%s". Available options: %s', $name, implode(', ', array_keys($options))));
+            $io->error(Text::sprintf('PLG_CONSOLE_PATCHTESTER_ERROR_UNKNOWN_OPTION', $name, implode(', ', array_keys($options))));
 
             return 1;
         }

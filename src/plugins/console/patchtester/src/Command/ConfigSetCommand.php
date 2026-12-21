@@ -9,6 +9,7 @@
 
 namespace Joomla\Plugin\Console\Patchtester\Command;
 
+use Joomla\CMS\Language\Text;
 use Joomla\Console\Command\AbstractCommand;
 use Joomla\Plugin\Console\Patchtester\Options;
 use Symfony\Component\Console\Input\InputArgument;
@@ -56,13 +57,13 @@ class ConfigSetCommand extends AbstractCommand
      */
     protected function configure(): void
     {
-        $this->setDescription('Set the value of a Patch Tester option');
-        $this->addArgument('option', InputArgument::REQUIRED, 'Name of the option');
-        $this->addArgument('value', InputArgument::OPTIONAL, 'Value of the option, you are asked for it when omitted');
+        $this->setDescription(Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_SET_DESC'));
+        $this->addArgument('option', InputArgument::REQUIRED, Text::_('PLG_CONSOLE_PATCHTESTER_ARGUMENT_OPTION'));
+        $this->addArgument('value', InputArgument::OPTIONAL, Text::_('PLG_CONSOLE_PATCHTESTER_ARGUMENT_VALUE'));
         $this->setHelp(
-            "The <info>%command.name%</info> command sets the value of a Patch Tester option\n"
-            . "Usage: <info>php %command.full_name% <option> <value></info>\n"
-            . "Example: <info>php %command.full_name% gh_token</info> asks for the GitHub token without displaying it"
+            Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_SET_HELP') . "\n"
+            . Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_SET_HELP_USAGE') . "\n"
+            . Text::_('PLG_CONSOLE_PATCHTESTER_COMMAND_CONFIG_SET_HELP_EXAMPLE')
         );
     }
 
@@ -84,12 +85,12 @@ class ConfigSetCommand extends AbstractCommand
 
         if ($value === null) {
             if (!$input->isInteractive()) {
-                $io->error('The value is missing.');
+                $io->error(Text::_('PLG_CONSOLE_PATCHTESTER_ERROR_VALUE_MISSING'));
 
                 return 1;
             }
 
-            $question = \sprintf('Value for "%s"', $name);
+            $question = Text::sprintf('PLG_CONSOLE_PATCHTESTER_QUESTION_VALUE', $name);
             $value    = (string) ($name === 'gh_token' ? $io->askHidden($question) : $io->ask($question));
         }
 
@@ -101,7 +102,7 @@ class ConfigSetCommand extends AbstractCommand
             return 1;
         }
 
-        $io->success(\sprintf('Option "%s" has been saved.', $name));
+        $io->success(Text::sprintf('PLG_CONSOLE_PATCHTESTER_OPTION_SAVED', $name));
 
         return 0;
     }

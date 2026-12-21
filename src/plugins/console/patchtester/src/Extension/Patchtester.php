@@ -57,6 +57,9 @@ final class Patchtester extends CMSPlugin implements SubscriberInterface
             return;
         }
 
+        // The commands use the language strings of the plugin
+        $this->loadLanguage();
+
         $options = new Options($this->getDatabase());
 
         $this->getApplication()->addCommand(new ConfigCommand($options));
