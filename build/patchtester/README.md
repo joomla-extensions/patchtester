@@ -5,7 +5,7 @@
 4. Copy the SHA384 from the `packages/checksums.json` file to the `manifest.xml`
 5. Upload the generated files to the Github release
 
-The Patch Tester is distributed as a package, `pkg_patchtester_x.x.x.zip`, which contains the component.
+The Patch Tester is distributed as a package, `pkg_patchtester_x.x.x.zip`, which contains the component and the console plugin.
 Updates are provided for the package (`<element>pkg_patchtester</element>`, `<type>package</type>`).
 
 ## Switching existing sites from the component to the package

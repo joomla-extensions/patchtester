@@ -10,11 +10,8 @@
 use Joomla\CMS\Factory;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Installer\Adapter\ComponentAdapter;
-use Joomla\CMS\Installer\Installer;
 use Joomla\CMS\Installer\InstallerScript;
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\Table\Extension;
-use Joomla\Database\DatabaseInterface;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -100,11 +97,6 @@ class Com_PatchtesterInstallerScript extends InstallerScript
         ?>
         <p><?php echo Text::_('COM_PATCHTESTER_UNINSTALL_THANK_YOU'); ?></p>
         <?php
-        $plugin = $this->loadConsolePlugin();
-
-        if ($plugin->extension_id) {
-            $this->createInstaller()->uninstall('plugin', $plugin->extension_id);
-        }
     }
 
     /**
@@ -120,69 +112,5 @@ class Com_PatchtesterInstallerScript extends InstallerScript
     public function postflight(string $type, ComponentAdapter $parent): void
     {
         $this->removeFiles();
-
-        if ($type === 'uninstall') {
-            return;
-        }
-
-        $this->installConsolePlugin($parent->getParent()->getPath('source') . '/plugins/console/patchtester');
-    }
-
-    /**
-     * Install or update the console plugin which is part of the component package
-     *
-     * @param   string  $path  The path to the plugin in the extracted package
-     *
-     * @return  void
-     *
-     * @since   __DEPLOY_VERSION__
-     */
-    private function installConsolePlugin(string $path): void
-    {
-        // The plugin is not available when the component is installed with the discover method
-        if (!is_dir($path)) {
-            return;
-        }
-
-        $isNew = !$this->loadConsolePlugin()->extension_id;
-
-        if (!$this->createInstaller()->install($path) || !$isNew) {
-            return;
-        }
-
-        // Only enable the plugin on the first installation, to respect the choice of the user
-        $plugin          = $this->loadConsolePlugin();
-        $plugin->enabled = 1;
-        $plugin->store();
-    }
-
-    /**
-     * Load the extension record of the console plugin
-     *
-     * @return  Extension  The extension record, this is empty if the plugin is not installed
-     *
-     * @since   __DEPLOY_VERSION__
-     */
-    private function loadConsolePlugin(): Extension
-    {
-        $plugin = new Extension(Factory::getContainer()->get(DatabaseInterface::class));
-        $plugin->load(['type' => 'plugin', 'folder' => 'console', 'element' => 'patchtester']);
-
-        return $plugin;
-    }
-
-    /**
-     * Create a separate installer for the console plugin
-     *
-     * @return  Installer
-     *
-     * @since   __DEPLOY_VERSION__
-     */
-    private function createInstaller(): Installer
-    {
-        $installer = new Installer();
-        $installer->setDatabase(Factory::getContainer()->get(DatabaseInterface::class));
-
-        return $installer;
     }
 }
