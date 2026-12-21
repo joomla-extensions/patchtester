@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="package" method="upgrade">
+	<name>Joomla! Patch Tester</name>
+	<packagename>patchtester</packagename>
+	<author>Joomla! Project</author>
+	<creationDate>2026-01-25</creationDate>
+	<copyright>(C) 2011 - 2012 Ian MacLennan, (C) 2013 - 2018 Open Source Matters, Inc. All rights reserved.</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorEmail>admin@joomla.org</authorEmail>
+	<authorUrl>https://www.joomla.org</authorUrl>
+	<version>5.0.1</version>
+	<description>Component for pull request management testing</description>
+	<packager>Joomla! Project</packager>
+	<packagerurl>https://www.joomla.org</packagerurl>
+	<blockChildUninstall>true</blockChildUninstall>
+	<scriptfile>script.php</scriptfile>
+	<files>
+		<file type="component" id="com_patchtester">com_patchtester.zip</file>
+	</files>
+	<updateservers>
+		<server type="extension" name="Joomla! Patch Tester">https://raw.githubusercontent.com/joomla-extensions/patchtester/master/manifest.xml</server>
+	</updateservers>
+</extension>
