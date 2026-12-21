@@ -15,6 +15,9 @@ use Joomla\Database\ParameterType;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
+
+// The minimum Joomla version, keep it the same in the install scripts of the package and the component
+\defined('PATCHTESTER_MINIMUM_JOOMLA') or \define('PATCHTESTER_MINIMUM_JOOMLA', '5.0');
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
@@ -31,7 +34,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      */
     public function __construct()
     {
-        $this->minimumJoomla = '5.0';
+        $this->minimumJoomla = PATCHTESTER_MINIMUM_JOOMLA;
         $this->minimumPhp    = JOOMLA_MINIMUM_PHP;
     }
 
