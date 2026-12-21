@@ -7,7 +7,7 @@
  * This script will:
  *
  * - Replace `__DEPLOY_VERSION__` markers with the version
- * - Update the version number in the package and component manifests
+ * - Update the version number in the manifests of the package, the component and the plugin
  * - Update the version in the update server manifest
  *
  * Usage: php build/patchtester/release.php -v <version> --exclude-manifest
@@ -37,6 +37,7 @@ function usage($command)
 $manifestFiles    = [
     '/src/administrator/manifests/packages/pkg_patchtester.xml',
     '/src/administrator/components/com_patchtester/patchtester.xml',
+    '/src/plugins/console/patchtester/patchtester.xml',
 ];
 $updateServerFile = '/manifest.xml';
 
@@ -95,7 +96,7 @@ echo PHP_EOL;
 
 $rootPath = dirname(__DIR__, 2);
 
-// Updates the version and creation date in the manifest files of the package and the component.
+// Updates the version and creation date in the manifest files of the package, the component and the plugin.
 foreach ($manifestFiles as $manifestFile) {
     if (file_exists($rootPath . $manifestFile)) {
         $fileContents = file_get_contents($rootPath . $manifestFile);
@@ -106,7 +107,7 @@ foreach ($manifestFiles as $manifestFile) {
 }
 
 // Replaces the `__DEPLOY_VERSION__` marker with the "release" version number
-system('cd ' . $rootPath . ' && find src/administrator -name "*.php" -type f -exec sed -i "s/__DEPLOY_VERSION__/' . $version['release'] . '/g" "{}" \;');
+system('cd ' . $rootPath . ' && find src/administrator src/plugins -name "*.php" -type f -exec sed -i "s/__DEPLOY_VERSION__/' . $version['release'] . '/g" "{}" \;');
 
 // If not instructed to exclude it, update the update server's manifest
 if (!isset($opts['exclude-manifest'])) {

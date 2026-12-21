@@ -10,6 +10,7 @@
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\Adapter\PackageAdapter;
 use Joomla\CMS\Installer\InstallerScript;
+use Joomla\CMS\Table\Extension;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 
@@ -28,6 +29,14 @@ use Joomla\Database\ParameterType;
 class Pkg_PatchtesterInstallerScript extends InstallerScript
 {
     /**
+     * Whether the console plugin was installed before this installation
+     *
+     * @var    boolean
+     * @since  __DEPLOY_VERSION__
+     */
+    private bool $hadConsolePlugin = false;
+
+    /**
      * Extension script constructor.
      *
      * @since   __DEPLOY_VERSION__
@@ -36,6 +45,27 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
     {
         $this->minimumJoomla = PATCHTESTER_MINIMUM_JOOMLA;
         $this->minimumPhp    = JOOMLA_MINIMUM_PHP;
+    }
+
+    /**
+     * Function to perform checks and changes before the installation
+     *
+     * @param   string          $type    The action being performed
+     * @param   PackageAdapter  $parent  The class calling this method
+     *
+     * @return  boolean  True to continue the installation
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function preflight($type, $parent)
+    {
+        if (!parent::preflight($type, $parent)) {
+            return false;
+        }
+
+        $this->hadConsolePlugin = (bool) $this->loadConsolePlugin()->extension_id;
+
+        return true;
     }
 
     /**
@@ -50,9 +80,50 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      */
     public function postflight(string $type, PackageAdapter $parent): void
     {
-        if ($type === 'install' || $type === 'update') {
-            $this->removeComponentUpdateSites();
+        if ($type !== 'install' && $type !== 'update') {
+            return;
         }
+
+        $this->removeComponentUpdateSites();
+        $this->enableConsolePlugin();
+    }
+
+    /**
+     * Enable the console plugin when it is installed for the first time.
+     *
+     * Plugins are installed disabled. On an update the plugin is left as it is, to respect the choice of the user.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function enableConsolePlugin(): void
+    {
+        if ($this->hadConsolePlugin) {
+            return;
+        }
+
+        $plugin = $this->loadConsolePlugin();
+
+        if ($plugin->extension_id && !$plugin->enabled) {
+            $plugin->enabled = 1;
+            $plugin->store();
+        }
+    }
+
+    /**
+     * Load the extension record of the console plugin
+     *
+     * @return  Extension  The extension record, this is empty if the plugin is not installed
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function loadConsolePlugin(): Extension
+    {
+        $plugin = new Extension(Factory::getContainer()->get(DatabaseInterface::class));
+        $plugin->load(['type' => 'plugin', 'folder' => 'console', 'element' => 'patchtester']);
+
+        return $plugin;
     }
 
     /**

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the installable package: pkg_patchtester_<version>.zip with the component inside
+# Builds the installable package: pkg_patchtester_<version>.zip with the component and the console plugin inside
 # Usage: build/patchtester/build.sh <version>
 set -e
 cd "$(dirname "$0")/../../"
@@ -15,9 +15,10 @@ rm -rf build/packaging/com_patchtester/administrator/components/com_patchtester/
 mv build/packaging/com_patchtester/administrator/components/com_patchtester/patchtester.xml build/packaging/com_patchtester/patchtester.xml
 mv build/packaging/com_patchtester/administrator/components/com_patchtester/script.php build/packaging/com_patchtester/script.php
 
-# The package, which contains the component
+# The package, which contains the component and the console plugin
 mkdir build/packaging/pkg_patchtester
 (cd build/packaging/com_patchtester && zip -r ../pkg_patchtester/com_patchtester.zip .)
+(cd src/plugins/console/patchtester && zip -r ../../../../build/packaging/pkg_patchtester/plg_console_patchtester.zip .)
 cp src/administrator/manifests/packages/pkg_patchtester.xml build/packaging/pkg_patchtester/pkg_patchtester.xml
 
 if [ -d src/administrator/manifests/packages/patchtester ]; then
