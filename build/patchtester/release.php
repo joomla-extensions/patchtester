@@ -7,7 +7,7 @@
  * This script will:
  *
  * - Replace `__DEPLOY_VERSION__` markers with the version
- * - Update the version number in the component manifest
+ * - Update the version number in the manifests of the package, the component and the plugin
  * - Update the version in the update server manifest
  *
  * Usage: php build/patchtester/release.php -v <version> --exclude-manifest
@@ -35,6 +35,7 @@ function usage($command)
 }
 
 $manifestFiles    = [
+    '/src/administrator/manifests/packages/pkg_patchtester.xml',
     '/src/administrator/components/com_patchtester/patchtester.xml',
     '/src/plugins/console/patchtester/patchtester.xml',
 ];
@@ -95,7 +96,7 @@ echo PHP_EOL;
 
 $rootPath = dirname(__DIR__, 2);
 
-// Updates the version and creation date in the manifest files of the component and the plugin.
+// Updates the version and creation date in the manifest files of the package, the component and the plugin.
 foreach ($manifestFiles as $manifestFile) {
     if (file_exists($rootPath . $manifestFile)) {
         $fileContents = file_get_contents($rootPath . $manifestFile);
@@ -112,8 +113,8 @@ system('cd ' . $rootPath . ' && find src/administrator src/plugins -name "*.php"
 if (!isset($opts['exclude-manifest'])) {
     if (file_exists($rootPath . $updateServerFile)) {
         $fileContents = file_get_contents($rootPath . $updateServerFile);
-        $fileContents = preg_replace('#<infourl title="Patch Tester Component">[^<]*</infourl>#', '<infourl title="Patch Tester Component">https://github.com/joomla-extensions/patchtester/releases/tag/' . $version['release'] . '</infourl>', $fileContents);
-        $fileContents = preg_replace('#<downloadurl type="full" format="zip">[^<]*</downloadurl>#', '<downloadurl type="full" format="zip">https://github.com/joomla-extensions/patchtester/releases/download/' . $version['release'] . '/com_patchtester_' . $version['release'] . '.zip</downloadurl>', $fileContents);
+        $fileContents = preg_replace('#<infourl title="([^"]*)">[^<]*</infourl>#', '<infourl title="$1">https://github.com/joomla-extensions/patchtester/releases/tag/' . $version['release'] . '</infourl>', $fileContents);
+        $fileContents = preg_replace('#<downloadurl type="full" format="zip">[^<]*</downloadurl>#', '<downloadurl type="full" format="zip">https://github.com/joomla-extensions/patchtester/releases/download/' . $version['release'] . '/pkg_patchtester_' . $version['release'] . '.zip</downloadurl>', $fileContents);
         file_put_contents($rootPath . $updateServerFile, $fileContents);
 
         echo '*************' . PHP_EOL;
