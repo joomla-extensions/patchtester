@@ -52,6 +52,37 @@ abstract class Helper
             Factory::getApplication()->enqueueMessage(Text::_('COM_PATCHTESTER_NO_CREDENTIALS'), 'notice');
         }
 
-        return new GitHub($options);
+        return new GitHub(static::addProxyOptions($options));
+    }
+
+    /**
+     * Add the proxy settings of the site to the options of an HTTP client
+     *
+     * The HTTP client of the framework does not read the proxy settings of the global configuration, so they are
+     * passed to the cURL transport.
+     *
+     * @param   Registry  $options  The options of the HTTP client.
+     *
+     * @return  Registry  The options, with the proxy settings if a proxy is enabled.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function addProxyOptions(Registry $options): Registry
+    {
+        $app = Factory::getApplication();
+
+        if (!$app->get('proxy_enable') || !\extension_loaded('curl')) {
+            return $options;
+        }
+
+        $curlOptions = [\CURLOPT_PROXY => $app->get('proxy_host') . ':' . $app->get('proxy_port')];
+
+        if ($user = $app->get('proxy_user')) {
+            $curlOptions[\CURLOPT_PROXYUSERPWD] = $user . ':' . $app->get('proxy_pass');
+        }
+
+        $options->set('transport.curl', $curlOptions);
+
+        return $options;
     }
 }

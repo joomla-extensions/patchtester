@@ -9,10 +9,14 @@
 
 namespace Joomla\Component\Patchtester\Administrator\Model;
 
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Model\ListModel;
+use Joomla\Component\Patchtester\Administrator\Exception\RateLimitExceeded;
 use Joomla\Component\Patchtester\Administrator\Exception\UnexpectedResponse;
+use Joomla\Component\Patchtester\Administrator\GitHub\GitHub;
 use Joomla\Component\Patchtester\Administrator\GithubCredentialsTrait;
 use Joomla\Component\Patchtester\Administrator\Helper\Helper;
 use Joomla\Database\DatabaseQuery;
@@ -345,6 +349,9 @@ class PullsModel extends ListModel
                 $batchSize
             );
             $pulls         = json_decode((string) $pullsResponse->getBody());
+        } catch (RateLimitExceeded $exception) {
+            // The message already explains what happened and what to do
+            throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
         } catch (UnexpectedResponse $exception) {
             throw new \RuntimeException(
                 Text::sprintf(
@@ -358,31 +365,7 @@ class PullsModel extends ListModel
 
         // If this is page 1, let's check to see if we need to paginate
         if ($page === 1) {
-            // Default this to being a single page of results
-            $lastPage = 1;
-            if ($linkHeader = $pullsResponse->getHeader('link')) {
-                // The `joomla/http` 2.0 package uses PSR-7 Responses which has a different format for headers, check for this
-                if (\is_array($linkHeader)) {
-                    $linkHeader = $linkHeader[0];
-                }
-
-                preg_match(
-                    '/(\?page=[0-9]{1,3}&per_page=' . $batchSize
-                    . '+>; rel=\"last\")/',
-                    $linkHeader,
-                    $matches
-                );
-
-                if ($matches && isset($matches[0])) {
-                    $pageSegment = str_replace(
-                        '&per_page=' . $batchSize,
-                        '',
-                        $matches[0]
-                    );
-                    preg_match('/\d+/', $pageSegment, $pages);
-                    $lastPage = (int)$pages[0];
-                }
-            }
+            $lastPage = GitHub::getLastPage($pullsResponse);
         }
 
         // If there are no pulls to insert then bail, assume we're finished
@@ -390,12 +373,13 @@ class PullsModel extends ListModel
             return ['complete' => true];
         }
 
-        $data   = [];
-        $labels = [];
+        $data     = [];
+        $labels   = [];
+        $vuePulls = $this->getPullsWithVueFiles(array_column($pulls, 'number'));
         foreach ($pulls as $pull) {
             // Check if this PR is RTC and has a `PR-` branch label
             $isRTC  = false;
-            $isNPM  = false;
+            $isNPM  = \in_array((int) $pull->number, $vuePulls, true);
             $branch = $pull->base->ref;
             foreach ($pull->labels as $label) {
                 if (strtolower($label->name) === 'rtc') {
@@ -494,6 +478,85 @@ class PullsModel extends ListModel
             'page'     => ($page + 1),
             'lastPage' => $lastPage ?? false,
         ];
+    }
+
+    /**
+     * Get the pull requests which change Vue files, these files need to be compiled before they can be tested
+     *
+     * @param   int[]  $pullIds  The pull request numbers to check
+     *
+     * @return  int[]  The numbers of the pull requests with Vue files
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function getPullsWithVueFiles(array $pullIds): array
+    {
+        // The list of files is only available for authenticated requests
+        if (!ComponentHelper::getParams('com_patchtester')->get('gh_token', '')) {
+            return [];
+        }
+
+        $vuePulls = [];
+        $pending  = array_fill_keys($pullIds, null);
+
+        try {
+            $github = Helper::initializeGithub();
+
+            while ($pending) {
+                // Use small batches to stay within the time limit of GitHub
+                $batch    = \array_slice($pending, 0, 50, true);
+                $pending  = array_diff_key($pending, $batch);
+                $response = $github->getFilePathsForPullRequests(
+                    $this->getState()->get('github_user'),
+                    $this->getState()->get('github_repo'),
+                    $batch
+                );
+                $result   = json_decode((string) $response->getBody(), false, 512, JSON_THROW_ON_ERROR);
+
+                // GraphQL reports errors with a successful HTTP status, the result can still contain usable data
+                if (!empty($result->errors)) {
+                    $this->logVueCheckError(implode(' ', array_column($result->errors, 'message')));
+                }
+
+                foreach ($result->data->repository ?? [] as $pull) {
+                    foreach ($pull->files->nodes ?? [] as $file) {
+                        if (str_ends_with($file->path, '.vue')) {
+                            $vuePulls[] = (int) $pull->number;
+                            continue 2;
+                        }
+                    }
+
+                    // Check the remaining files of large pull requests
+                    if ($pull->files->pageInfo->hasNextPage ?? false) {
+                        $pending[(int) $pull->number] = $pull->files->pageInfo->endCursor;
+                    }
+                }
+            }
+        } catch (\Throwable $exception) {
+            // Not being able to check the files should never prevent fetching the pull requests
+            $this->logVueCheckError($exception->getMessage());
+        }
+
+        return $vuePulls;
+    }
+
+    /**
+     * Log that the files of the pull requests could not be checked completely
+     *
+     * @param   string  $message  The error message
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function logVueCheckError(string $message): void
+    {
+        try {
+            Log::addLogger(['text_file' => 'com_patchtester.php'], Log::ALL, ['com_patchtester']);
+            Log::add('Could not check all pull requests for Vue files: ' . $message, Log::WARNING, 'com_patchtester');
+        } catch (\RuntimeException) {
+            // The log file is not writable
+        }
     }
 
     /**

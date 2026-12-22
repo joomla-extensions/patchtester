@@ -9,10 +9,13 @@
 
 namespace Joomla\Component\Patchtester\Administrator\GitHub;
 
-use Joomla\CMS\Http\Http;
-use Joomla\CMS\Http\HttpFactory;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Component\Patchtester\Administrator\Exception\RateLimitExceeded;
 use Joomla\Component\Patchtester\Administrator\Exception\UnexpectedResponse;
+use Joomla\Http\Http;
+use Joomla\Http\HttpFactory;
 use Joomla\Http\Response;
 use Joomla\Registry\Registry;
 
@@ -23,6 +26,14 @@ use Joomla\Registry\Registry;
  */
 class GitHub
 {
+    /**
+     * The version of the GitHub REST API the requests are written for
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    public const API_VERSION = '2026-03-10';
+
     /**
      * Options for the connector.
      *
@@ -49,7 +60,7 @@ class GitHub
     public function __construct(?Registry $options = null, ?Http $client = null)
     {
         $this->options = $options ?: new Registry();
-        $this->client  = $client ?: HttpFactory::getHttp($options);
+        $this->client  = $client ?: (new HttpFactory())->getHttp($this->options);
     }
 
     /**
@@ -112,6 +123,12 @@ class GitHub
     ): array {
         $url = $this->fetchUrl($path, $page, $limit);
 
+        // Ask for the API version the requests are written for, so a new version of the API does not change the responses
+        $headers += [
+            'Accept'               => 'application/vnd.github+json',
+            'X-GitHub-Api-Version' => self::API_VERSION,
+        ];
+
         if ($token = $this->options->get('gh.token', false)) {
             $headers['Authorization'] = "token $token";
         }
@@ -167,8 +184,10 @@ class GitHub
     ): Response {
         // Validate the response code.
         if ($response->getStatusCode() != $expectedCode) {
+            $this->checkRateLimit($response);
+
             // Decode the error response and throw an exception.
-            $body  = json_decode((string) $response->getBody(), true);
+            $body  = json_decode((string) $response->getBody(), false);
             $error = $body->error ?? ($body->message ?? 'Unknown Error');
 
             throw new UnexpectedResponse(
@@ -179,6 +198,85 @@ class GitHub
         }
 
         return $response;
+    }
+
+    /**
+     * Throw an exception with a clear message if GitHub refused the request because of the rate limit.
+     *
+     * @param   Response  $response  The response.
+     *
+     * @return  void
+     *
+     * @throws  RateLimitExceeded
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function checkRateLimit(Response $response): void
+    {
+        if (!\in_array($response->getStatusCode(), [403, 429], true)) {
+            return;
+        }
+
+        // A secondary rate limit tells how long to wait before the next request
+        if ($response->hasHeader('Retry-After')) {
+            $message = Text::sprintf('COM_PATCHTESTER_API_LIMIT_SECONDARY', (int) $response->getHeaderLine('Retry-After'));
+        } elseif ($response->getHeaderLine('X-RateLimit-Remaining') === '0') {
+            $message = Text::sprintf(
+                'COM_PATCHTESTER_API_LIMIT_REACHED',
+                HTMLHelper::_('date', (int) $response->getHeaderLine('X-RateLimit-Reset'), Text::_('DATE_FORMAT_LC2'))
+            );
+        } else {
+            return;
+        }
+
+        if (!$this->options->get('headers.Authorization')) {
+            $message .= ' ' . Text::_('COM_PATCHTESTER_API_LIMIT_NO_TOKEN');
+        }
+
+        throw new RateLimitExceeded($response, $message, $response->getStatusCode());
+    }
+
+    /**
+     * Get the URLs from the Link header of a paginated response.
+     *
+     * @param   Response  $response  The response.
+     *
+     * @return  array  The URLs indexed by their relation, e.g. next or last.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function getLinks(Response $response): array
+    {
+        $links = [];
+
+        foreach (explode(',', $response->getHeaderLine('Link')) as $link) {
+            if (preg_match('/<([^>]+)>\s*;\s*rel="([^"]+)"/', $link, $matches)) {
+                $links[$matches[2]] = $matches[1];
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * Get the number of the last page from the Link header of a paginated response.
+     *
+     * @param   Response  $response  The response.
+     *
+     * @return  integer  The number of the last page, 1 if there is only one page.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function getLastPage(Response $response): int
+    {
+        $links = self::getLinks($response);
+
+        if (!isset($links['last'])) {
+            return 1;
+        }
+
+        parse_str((string) parse_url($links['last'], PHP_URL_QUERY), $query);
+
+        return max(1, (int) ($query['page'] ?? 1));
     }
 
     /**
@@ -214,6 +312,7 @@ class GitHub
      * @param   string   $user    The name of the owner of the GitHub repository.
      * @param   string   $repo    The name of the GitHub repository.
      * @param   integer  $pullId  The pull request number.
+     * @param   integer  $page    The page number, with 100 files on a page.
      *
      * @return  Response
      *
@@ -221,13 +320,47 @@ class GitHub
      */
     public function getFilesForPullRequest($user, $repo, $pullId, $page = 1)
     {
-        // Build the request path.
-        $path     = "/repos/$user/$repo/pulls/" . (int)$pullId . '/files?page='
-            . $page;
-        $prepared = $this->prepareRequest($path);
+        // Build the request path, using the largest page size to need as few requests as possible
+        $path     = "/repos/$user/$repo/pulls/" . (int)$pullId . '/files';
+        $prepared = $this->prepareRequest($path, (int) $page, 100);
 
         return $this->processResponse(
             $this->client->get($prepared['url'], $prepared['headers'])
+        );
+    }
+
+    /**
+     * Get the paths of the modified files for multiple pull requests with a single request.
+     *
+     * This uses the GraphQL API, which is only available for authenticated requests.
+     *
+     * @param   string  $user     The name of the owner of the GitHub repository.
+     * @param   string  $repo     The name of the GitHub repository.
+     * @param   array   $cursors  The cursor after which to get the files, or null for the first files, indexed by pull request number.
+     *
+     * @return  Response
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function getFilePathsForPullRequests(string $user, string $repo, array $cursors): Response
+    {
+        $pulls = '';
+
+        foreach ($cursors as $pullId => $cursor) {
+            $pulls .= \sprintf(
+                ' pull%1$d: pullRequest(number: %1$d) { number files(first: 100, after: %2$s) { nodes { path } pageInfo { hasNextPage endCursor } } }',
+                $pullId,
+                json_encode($cursor)
+            );
+        }
+
+        $query = 'query ($user: String!, $repo: String!) { repository(owner: $user, name: $repo) {' . $pulls . ' } }';
+        $body  = json_encode(['query' => $query, 'variables' => ['user' => $user, 'repo' => $repo]]);
+
+        $prepared = $this->prepareRequest('/graphql', 0, 0, ['Content-Type' => 'application/json']);
+
+        return $this->processResponse(
+            $this->client->post($prepared['url'], $body, $prepared['headers'])
         );
     }
 

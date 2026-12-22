@@ -15,6 +15,9 @@ use Joomla\CMS\Language\Text;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
+
+// The minimum Joomla version, keep it the same in the install scripts of the package and the component
+\defined('PATCHTESTER_MINIMUM_JOOMLA') or \define('PATCHTESTER_MINIMUM_JOOMLA', '5.0');
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
@@ -31,7 +34,7 @@ class Com_PatchtesterInstallerScript extends InstallerScript
      */
     public function __construct()
     {
-        $this->minimumJoomla = '5.0';
+        $this->minimumJoomla = PATCHTESTER_MINIMUM_JOOMLA;
         $this->minimumPhp    = JOOMLA_MINIMUM_PHP;
         $this->deleteFolders = [
             '/administrator/components/com_patchtester/PatchTester',
@@ -84,7 +87,7 @@ class Com_PatchtesterInstallerScript extends InstallerScript
 
 
     /**
-     * Show the message on install.
+     * Show the message on uninstall.
      *
      * @param   ComponentAdapter  $parent  The class calling this method
      *
@@ -95,9 +98,6 @@ class Com_PatchtesterInstallerScript extends InstallerScript
     public function uninstall(ComponentAdapter $parent): void
     {
         ?>
-       <h1>
-            <?php echo HTMLHelper::_('image', 'media/com_patchtester/images/icon-48-patchtester.png', Text::_('COM_PATCHTESTER')); ?>
-     </h1>
         <p><?php echo Text::_('COM_PATCHTESTER_UNINSTALL_THANK_YOU'); ?></p>
         <?php
     }

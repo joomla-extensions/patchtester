@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Version;
+use Joomla\Component\Patchtester\Administrator\Exception\RateLimitExceeded;
 use Joomla\Component\Patchtester\Administrator\Exception\UnexpectedResponse;
 use Joomla\Component\Patchtester\Administrator\GitHub\GitHub;
 use Joomla\Component\Patchtester\Administrator\GithubCredentialsTrait;
@@ -37,18 +38,21 @@ class PullModel extends BaseDatabaseModel
     use GithubCredentialsTrait;
 
     /**
-     * Array containing top level non-production folders
+     * Array containing non-production folders, relative to the repository root
      *
      * @var    array
      * @since  2.0
      */
     protected array $nonProductionFolders
         = [
+            '.devcontainer',
+            '.github',
+            'administrator/components/com_media/resources',
             'build',
             'docs',
             'installation',
+            'media_source',
             'tests',
-            '.github',
         ];
 
     /**
@@ -60,15 +64,29 @@ class PullModel extends BaseDatabaseModel
     protected array $nonProductionFiles
         = [
             '.drone.yml',
+            '.editorconfig',
+            '.git-blame-ignore-revs',
             '.gitignore',
+            '.php-cs-fixer.dist.php',
             '.php_cs',
             '.travis.yml',
+            'CODE_OF_CONDUCT.md',
             'README.md',
+            'acceptance.suite.yml',
             'build.xml',
             'composer.json',
             'composer.lock',
+            'crowdin.yml',
+            'cypress.config.dist.mjs',
+            'package-lock.json',
+            'package.json',
+            'phpstan-baseline.neon',
+            'phpstan.neon',
+            'phpunit-windows.xml.dist',
             'phpunit.xml.dist',
+            'renovate.json',
             'robots.txt.dist',
+            'ruleset.xml',
             'travisci-phpunit.xml',
             'LICENSE',
             'RoboFile.dist.ini',
@@ -137,6 +155,9 @@ class PullModel extends BaseDatabaseModel
         try {
             $rateResponse = $github->getRateLimit();
             $rate         = json_decode((string) $rateResponse->getBody(), false);
+        } catch (RateLimitExceeded $exception) {
+            // The message already explains what happened and what to do
+            throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
         } catch (UnexpectedResponse $exception) {
             throw new \RuntimeException(
                 Text::sprintf(
@@ -165,6 +186,9 @@ class PullModel extends BaseDatabaseModel
                 $id
             );
             $pull         = json_decode((string) $pullResponse->getBody(), false);
+        } catch (RateLimitExceeded $exception) {
+            // The message already explains what happened and what to do
+            throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
         } catch (UnexpectedResponse $exception) {
             throw new \RuntimeException(
                 Text::sprintf(
@@ -337,6 +361,9 @@ class PullModel extends BaseDatabaseModel
 
         try {
             $files = $this->getFiles($id, 1);
+        } catch (RateLimitExceeded $exception) {
+            // The message already explains what happened and what to do
+            throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
         } catch (UnexpectedResponse $exception) {
             throw new \RuntimeException(
                 Text::sprintf(
@@ -357,18 +384,25 @@ class PullModel extends BaseDatabaseModel
             return false;
         }
 
-        foreach ($parsedFiles as $file) {
+        $missingFiles = [];
+        foreach ($parsedFiles as $key => $file) {
             switch ($file->action) {
                 case 'deleted':
-                    if (!file_exists(JPATH_ROOT . '/' . $file->filename)) {
+                    // If the backup file already exists, another patch changed or deleted this file
+                    if (file_exists(JPATH_COMPONENT . '/backups/' . md5($file->filename) . '.txt')) {
                         throw new \RuntimeException(
                             Text::sprintf(
-                                'COM_PATCHTESTER_FILE_DELETED_DOES_NOT_EXIST_S',
+                                'COM_PATCHTESTER_CONFLICT_S',
                                 $file->filename
                             )
                         );
                     }
 
+                    // There is nothing to delete, back up or restore if the file is not part of this site
+                    if (!file_exists(JPATH_ROOT . '/' . $file->filename)) {
+                        $missingFiles[] = $file->filename;
+                        unset($parsedFiles[$key]);
+                    }
 
                     break;
                 case 'added':
@@ -416,6 +450,9 @@ class PullModel extends BaseDatabaseModel
                                 )
                             ),
                         };
+                    } catch (RateLimitExceeded $exception) {
+                        // The message already explains what happened and what to do
+                        throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
                     } catch (UnexpectedResponse $exception) {
                         throw new \RuntimeException(
                             Text::sprintf(
@@ -429,6 +466,18 @@ class PullModel extends BaseDatabaseModel
 
                     break;
             }
+        }
+
+        foreach ($missingFiles as $missingFile) {
+            Factory::getApplication()->enqueueMessage(
+                Text::sprintf('COM_PATCHTESTER_FILE_DELETED_DOES_NOT_EXIST_S', $missingFile),
+                'warning'
+            );
+        }
+
+        $parsedFiles = array_values($parsedFiles);
+        if (!\count($parsedFiles)) {
+            return false;
         }
 
         // At this point, we have ensured that we have all the new files and there are no conflicts
@@ -529,34 +578,18 @@ class PullModel extends BaseDatabaseModel
      */
     private function getFiles(int $id, int $page, array $files = []): array
     {
-        $github        = Helper::initializeGithub();
-        $filesResponse = $github->getFilesForPullRequest(
-            $this->getState()->get('github_user'),
-            $this->getState()->get('github_repo'),
-            $id,
-            $page
-        );
-        $files         = array_merge($files, json_decode((string) $filesResponse->getBody(), false));
-        $lastPage      = 1;
-        $headers       = $filesResponse->getHeaders();
+        $github = Helper::initializeGithub();
 
-        if (!isset($headers['link'])) {
-            return $files;
-        }
-
-        preg_match(
-            '/(\?page=[0-9]{1,3}>; rel=\"last\")/',
-            $headers['link'][0],
-            $matches
-        );
-        if ($matches && isset($matches[0])) {
-            preg_match('/\d+/', $matches[0], $pages);
-            $lastPage = (int)$pages[0];
-        }
-
-        if ($page <= $lastPage) {
-            $files = $this->getFiles($id, ++$page, $files);
-        }
+        // Follow the Link header of the response until there is no next page
+        do {
+            $filesResponse = $github->getFilesForPullRequest(
+                $this->getState()->get('github_user'),
+                $this->getState()->get('github_repo'),
+                $id,
+                $page++
+            );
+            $files = array_merge($files, json_decode((string) $filesResponse->getBody(), false));
+        } while (isset(GitHub::getLinks($filesResponse)['next']));
 
         return $files;
     }
@@ -574,20 +607,14 @@ class PullModel extends BaseDatabaseModel
     {
         $parsedFiles = [];
         /*
-        * Check if the patch tester is running in a development environment
+        * Check if the patch tester is running in a full development checkout
         * If we are not in development, we'll need to check the exclusion lists
+        * The installation folder alone is not enough, e.g. a nightly build has it without the other development files
         */
-        $isDev = file_exists(JPATH_INSTALLATION . '/index.php');
+        $isDev = file_exists(JPATH_INSTALLATION . '/index.php') && is_dir(JPATH_ROOT . '/tests');
         foreach ($files as $file) {
-            if (!$isDev) {
-                $filePath = explode('/', $file->filename);
-                if (\in_array($filePath[0], $this->nonProductionFiles, true)) {
-                    continue;
-                }
-
-                if (\in_array($filePath[0], $this->nonProductionFolders, true)) {
-                    continue;
-                }
+            if (!$isDev && $this->isNonProductionFile($file->filename)) {
+                continue;
             }
 
             // Sometimes the repo filename is not the production file name
@@ -613,7 +640,8 @@ class PullModel extends BaseDatabaseModel
             }
 
             $parsedFiles[] = (object)[
-                'action'       => $file->status,
+                // GitHub uses the status `removed` for deleted files
+                'action'       => $file->status === 'removed' ? 'deleted' : $file->status,
                 'filename'     => $prodFileName,
                 'repofilename' => $file->filename,
                 'fileurl'      => $file->contents_url,
@@ -622,6 +650,30 @@ class PullModel extends BaseDatabaseModel
         }
 
         return $parsedFiles;
+    }
+
+    /**
+     * Check if a repository file is not part of an installed site
+     *
+     * @param   string  $filename  The filename relative to the repository root
+     *
+     * @return  bool  True if the file is a non-production file | False otherwise.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function isNonProductionFile(string $filename): bool
+    {
+        if (\in_array($filename, $this->nonProductionFiles, true)) {
+            return true;
+        }
+
+        foreach ($this->nonProductionFolders as $folder) {
+            if (str_starts_with($filename, $folder . '/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
