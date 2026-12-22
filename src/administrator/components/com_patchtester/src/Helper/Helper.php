@@ -85,4 +85,35 @@ abstract class Helper
 
         return $options;
     }
+
+    /**
+     * Get a readable text color for a label.
+     *
+     * Uses the perceived lightness of the background color and the same threshold as GitHub, so labels look like
+     * they do on GitHub: dark text on light colors and white text on dark colors.
+     *
+     * @param   string  $color  The background color of the label, as GitHub gives it, for example 50fdda.
+     *
+     * @return  string  The text color, 000000 or FFFFFF.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function getLabelTextColor(string $color): string
+    {
+        $color = ltrim($color, '#');
+
+        if (\strlen($color) === 3) {
+            $color = $color[0] . $color[0] . $color[1] . $color[1] . $color[2] . $color[2];
+        }
+
+        if (!preg_match('/^[0-9a-f]{6}$/i', $color)) {
+            return 'FFFFFF';
+        }
+
+        [$red, $green, $blue] = array_map('hexdec', str_split($color, 2));
+
+        $lightness = ($red * 0.2126 + $green * 0.7152 + $blue * 0.0722) / 255;
+
+        return $lightness > 0.453 ? '000000' : 'FFFFFF';
+    }
 }
