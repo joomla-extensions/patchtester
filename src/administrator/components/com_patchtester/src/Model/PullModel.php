@@ -12,7 +12,6 @@ namespace Joomla\Component\Patchtester\Administrator\Model;
 use Joomla\Archive\Zip;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Http\HttpFactory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
@@ -25,6 +24,7 @@ use Joomla\Component\Patchtester\Administrator\Helper\Helper;
 use Joomla\Filesystem\File;
 use Joomla\Filesystem\Folder;
 use Joomla\Filesystem\Path;
+use Joomla\Http\HttpFactory;
 use Joomla\Registry\Registry;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -195,7 +195,7 @@ class PullModel extends BaseDatabaseModel
 
         // Try to download the zip file
         try {
-            $http   = HttpFactory::getHttp($httpOption);
+            $http   = (new HttpFactory())->getHttp(Helper::addProxyOptions($httpOption));
             $result = $http->get($serverZipPath);
         } catch (\RuntimeException) {
             $result = null;

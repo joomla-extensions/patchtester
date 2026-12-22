@@ -10,12 +10,12 @@
 namespace Joomla\Component\Patchtester\Administrator\GitHub;
 
 use Joomla\CMS\HTML\HTMLHelper;
-use Joomla\CMS\Http\Http;
-use Joomla\CMS\Http\HttpFactory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Component\Patchtester\Administrator\Exception\RateLimitExceeded;
 use Joomla\Component\Patchtester\Administrator\Exception\UnexpectedResponse;
+use Joomla\Http\Http;
+use Joomla\Http\HttpFactory;
 use Joomla\Http\Response;
 use Joomla\Registry\Registry;
 
@@ -60,7 +60,7 @@ class GitHub
     public function __construct(?Registry $options = null, ?Http $client = null)
     {
         $this->options = $options ?: new Registry();
-        $this->client  = $client ?: HttpFactory::getHttp($options);
+        $this->client  = $client ?: (new HttpFactory())->getHttp($this->options);
     }
 
     /**
