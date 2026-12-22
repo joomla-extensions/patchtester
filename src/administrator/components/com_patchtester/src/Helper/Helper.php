@@ -85,4 +85,62 @@ abstract class Helper
 
         return $options;
     }
+
+    /**
+     * Get the CSS variables with the color of a label, for the patchtester-label class of labels.css.
+     *
+     * The stylesheet calculates the text, background and border colors from these in the same way as GitHub, so the
+     * labels look like on GitHub in both the light and the dark mode.
+     *
+     * @param   string  $color  The color of the label, as GitHub gives it, for example 50fdda.
+     *
+     * @return  string  The CSS variables, for the style attribute.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function getLabelStyle(string $color): string
+    {
+        $color = ltrim($color, '#');
+
+        if (\strlen($color) === 3) {
+            $color = $color[0] . $color[0] . $color[1] . $color[1] . $color[2] . $color[2];
+        }
+
+        // Use the default color of GitHub for an invalid color
+        if (!preg_match('/^[0-9a-f]{6}$/i', $color)) {
+            $color = 'ededed';
+        }
+
+        [$red, $green, $blue] = array_map('hexdec', str_split($color, 2));
+
+        // Convert the color to HSL, %d in the format drops the decimals like GitHub does
+        $max        = max($red, $green, $blue);
+        $min        = min($red, $green, $blue);
+        $delta      = $max - $min;
+        $lightness  = ($max + $min) / 510;
+        $hue        = 0;
+        $saturation = 0;
+
+        if ($delta > 0) {
+            $saturation = $delta / 255 / (1 - abs(2 * $lightness - 1));
+
+            if ($max === $red) {
+                $hue = fmod(($green - $blue) / $delta + 6, 6);
+            } elseif ($max === $green) {
+                $hue = ($blue - $red) / $delta + 2;
+            } else {
+                $hue = ($red - $green) / $delta + 4;
+            }
+        }
+
+        return \sprintf(
+            '--label-r:%d;--label-g:%d;--label-b:%d;--label-h:%d;--label-s:%d;--label-l:%d;',
+            $red,
+            $green,
+            $blue,
+            (int) ($hue * 60) % 360,
+            $saturation * 100,
+            $lightness * 100
+        );
+    }
 }

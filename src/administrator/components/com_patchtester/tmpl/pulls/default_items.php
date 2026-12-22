@@ -8,6 +8,7 @@
  */
 
 use Joomla\CMS\Language\Text;
+use Joomla\Component\Patchtester\Administrator\Helper\Helper;
 use Joomla\Component\Patchtester\Administrator\View\Pulls\HtmlView;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -76,41 +77,7 @@ foreach ($this->items as $i => $item) :
                 <div class="col-md-auto">
                 <?php foreach ($item->labels as $label) :
                     ?>
-                    <?php
-                    switch (strtolower($label->name)) {
-                        case 'a11y':
-                        case 'conflicting files':
-                        case 'code review':
-                        case 'documentation required':
-                        case 'enhancement':
-                        case 'feature':
-                        case 'information required':
-                        case 'j3 issue':
-                        case 'language change':
-                        case 'maintainers checked':
-                        case 'mysql 5.7':
-                        case 'needs new owner':
-                        case 'no code attached yet':
-                        case 'pbf':
-                        case 'pr-5.1-dev':
-                        case 'pr-5.2-dev':
-                        case 'pr-5.3-dev':
-                        case 'pr-6.0-dev':
-                        case 'pr-i10n_4.0-dev':
-                        case 'pr-staging':
-                        case 'release blocker':
-                        case 'rfc':
-                        case 'small':
-                        case 'test instructions missing':
-                        case 'updates requested':
-                            $textColor = '000000';
-                            break;
-                        default:
-                            $textColor = 'FFFFFF';
-                            break;
-                    }
-                    ?>
-                    <span class="badge" style="color: #<?php echo $textColor; ?>; background-color: #<?php echo $label->color; ?>"><?php echo $label->name; ?></span>
+                    <span class="badge patchtester-label" style="<?php echo Helper::getLabelStyle($label->color); ?>"><?php echo $this->escape($label->name); ?></span>
                     <?php
                 endforeach; ?>
                 </div>
