@@ -232,6 +232,41 @@ class GitHub
     }
 
     /**
+     * Get the paths of the modified files for multiple pull requests with a single request.
+     *
+     * This uses the GraphQL API, which is only available for authenticated requests.
+     *
+     * @param   string  $user     The name of the owner of the GitHub repository.
+     * @param   string  $repo     The name of the GitHub repository.
+     * @param   array   $cursors  The cursor after which to get the files, or null for the first files, indexed by pull request number.
+     *
+     * @return  Response
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function getFilePathsForPullRequests(string $user, string $repo, array $cursors): Response
+    {
+        $pulls = '';
+
+        foreach ($cursors as $pullId => $cursor) {
+            $pulls .= \sprintf(
+                ' pull%1$d: pullRequest(number: %1$d) { number files(first: 100, after: %2$s) { nodes { path } pageInfo { hasNextPage endCursor } } }',
+                $pullId,
+                json_encode($cursor)
+            );
+        }
+
+        $query = 'query ($user: String!, $repo: String!) { repository(owner: $user, name: $repo) {' . $pulls . ' } }';
+        $body  = json_encode(['query' => $query, 'variables' => ['user' => $user, 'repo' => $repo]]);
+
+        $prepared = $this->prepareRequest('/graphql', 0, 0, ['Content-Type' => 'application/json']);
+
+        return $this->processResponse(
+            $this->client->post($prepared['url'], $body, $prepared['headers'])
+        );
+    }
+
+    /**
      * Get a list of the open issues for a repository.
      *
      * @param   string  $user   The name of the owner of the GitHub repository.
