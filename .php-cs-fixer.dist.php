@@ -50,6 +50,7 @@ $config
         [
             // Basic ruleset is PSR 12
             '@PSR12'                                           => true,
+            '@PHP81Migration'                                  => true,
             // Short array syntax
             'array_syntax'                                     => ['syntax' => 'short'],
             // List of values separated by a comma is contained on a single line should not have a trailing comma like [$foo, $bar,] = ...
