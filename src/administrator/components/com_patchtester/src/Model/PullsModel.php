@@ -108,7 +108,7 @@ class PullsModel extends ListModel
         $items = $this->getList(
             $this->getListQueryCache(),
             $this->getStart(),
-            $this->getState()->get('list.limit')
+            (int) $this->getState()->get('list.limit', 0)
         );
         $db    = $this->getDatabase();
         $query = $db->createQuery()
@@ -152,9 +152,9 @@ class PullsModel extends ListModel
     /**
      * Gets an array of objects from the results of database query.
      *
-     * @param   DatabaseQuery|string  $query       The query.
-     * @param   integer               $limitstart  Offset.
-     * @param   integer               $limit       The number of records.
+     * @param   DatabaseQuery  $query       The query.
+     * @param   integer        $limitstart  Offset.
+     * @param   integer        $limit       The number of records.
      *
      * @return  array  An array of results.
      *
@@ -162,11 +162,15 @@ class PullsModel extends ListModel
      * @since   2.0
      */
     protected function getList(
-        $query,
+        DatabaseQuery $query,
         int $limitstart = 0,
         int $limit = 0
     ): array {
-        return $this->getDatabase()->setQuery($query, $limitstart, $limit)
+        // Set the limit on a copy, the query is cached by getListQueryCache()
+        $query = clone $query;
+        $query->setLimit($limit, $limitstart);
+
+        return $this->getDatabase()->setQuery($query)
             ->loadObjectList();
     }
 

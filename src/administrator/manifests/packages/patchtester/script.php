@@ -138,7 +138,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
     private function removeComponentUpdateSites(): void
     {
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select($db->quoteName('extension_id'))
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
@@ -150,7 +150,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
             return;
         }
 
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select($db->quoteName('update_site_id'))
             ->from($db->quoteName('#__update_sites_extensions'))
             ->where($db->quoteName('extension_id') . ' = :extensionId')
@@ -163,7 +163,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
         }
 
         foreach (['#__update_sites_extensions', '#__updates'] as $table) {
-            $query = $db->getQuery(true)
+            $query = $db->createQuery()
                 ->delete($db->quoteName($table))
                 ->where($db->quoteName('extension_id') . ' = :extensionId')
                 ->bind(':extensionId', $componentId, ParameterType::INTEGER);
@@ -172,7 +172,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
         }
 
         // Only remove the update sites which are not used by another extension
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select($db->quoteName('update_site_id'))
             ->from($db->quoteName('#__update_sites_extensions'))
             ->whereIn($db->quoteName('update_site_id'), $updateSiteIds);
@@ -184,7 +184,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
         }
 
         foreach (['#__updates', '#__update_sites'] as $table) {
-            $query = $db->getQuery(true)
+            $query = $db->createQuery()
                 ->delete($db->quoteName($table))
                 ->whereIn($db->quoteName('update_site_id'), $unusedSiteIds);
 

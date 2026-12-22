@@ -26,3 +26,14 @@ document.querySelectorAll(".submitPatch").forEach((element) => element.addEventL
 
   Joomla.submitform(`${target.dataset.task}.${target.dataset.task}`);
 }));
+
+/**
+ * Reload the list when the Fetch Data dialog is closed, to show the fetched pull requests
+ *
+ * @param {CustomEvent} event
+ */
+document.addEventListener('joomla-dialog:close', (event) => {
+  if (event.target.src && event.target.src.includes('view=fetch')) {
+    window.location.reload();
+  }
+});
