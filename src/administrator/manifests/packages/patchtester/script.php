@@ -8,8 +8,10 @@
  */
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Installer\Adapter\PackageAdapter;
 use Joomla\CMS\Installer\InstallerScript;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Table\Extension;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
@@ -35,6 +37,14 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      * @since  __DEPLOY_VERSION__
      */
     private bool $hadConsolePlugin = false;
+
+    /**
+     * Whether the component was installed before this installation
+     *
+     * @var    boolean
+     * @since  __DEPLOY_VERSION__
+     */
+    private bool $hadComponent = false;
 
     /**
      * Extension script constructor.
@@ -64,8 +74,111 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
         }
 
         $this->hadConsolePlugin = (bool) $this->loadConsolePlugin()->extension_id;
+        $this->hadComponent     = (bool) $this->getComponentId();
 
         return true;
+    }
+
+    /**
+     * Show the message on install.
+     *
+     * The messages of the extensions in a package are not shown, so the package shows the message of the component.
+     *
+     * @param   PackageAdapter  $parent  The class calling this method
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function install(PackageAdapter $parent): void
+    {
+        // A site which switches from the component to the package already has the component set up
+        $this->showMessage($this->hadComponent ? 'COM_PATCHTESTER_UPDATE_INSTRUCTIONS' : 'COM_PATCHTESTER_INSTALL_INSTRUCTIONS');
+    }
+
+    /**
+     * Show the message on update.
+     *
+     * @param   PackageAdapter  $parent  The class calling this method
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function update(PackageAdapter $parent): void
+    {
+        $this->showMessage('COM_PATCHTESTER_UPDATE_INSTRUCTIONS');
+    }
+
+    /**
+     * Show the message on uninstall, this is called before the component is removed.
+     *
+     * @param   PackageAdapter  $parent  The class calling this method
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function uninstall(PackageAdapter $parent): void
+    {
+        $this->loadComponentLanguage();
+        ?>
+        <p><?php echo Text::_('COM_PATCHTESTER_UNINSTALL_THANK_YOU'); ?></p>
+        <?php
+    }
+
+    /**
+     * Show the install or update message with the logo of the component.
+     *
+     * @param   string  $text  The language key of the message
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function showMessage(string $text): void
+    {
+        $this->loadComponentLanguage();
+        ?>
+        <h1>
+            <?php echo HTMLHelper::_('image', 'media/com_patchtester/images/icon-48-patchtester.png', Text::_('COM_PATCHTESTER')); ?>
+            <?php echo Text::_('COM_PATCHTESTER'); ?>
+        </h1>
+        <?php echo Text::_($text); ?>
+        <?php
+    }
+
+    /**
+     * Load the language of the component, which contains the messages.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function loadComponentLanguage(): void
+    {
+        $language = Factory::getApplication()->getLanguage();
+        $language->load('com_patchtester.sys', JPATH_ADMINISTRATOR . '/components/com_patchtester')
+            || $language->load('com_patchtester.sys', JPATH_ADMINISTRATOR);
+    }
+
+    /**
+     * Get the ID of the component.
+     *
+     * @return  integer  The extension ID, 0 when the component is not installed
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function getComponentId(): int
+    {
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = $db->createQuery()
+            ->select($db->quoteName('extension_id'))
+            ->from($db->quoteName('#__extensions'))
+            ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
+            ->where($db->quoteName('element') . ' = ' . $db->quote('com_patchtester'));
+
+        return (int) $db->setQuery($query)->loadResult();
     }
 
     /**
@@ -137,14 +250,8 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      */
     private function removeComponentUpdateSites(): void
     {
-        $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->createQuery()
-            ->select($db->quoteName('extension_id'))
-            ->from($db->quoteName('#__extensions'))
-            ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
-            ->where($db->quoteName('element') . ' = ' . $db->quote('com_patchtester'));
-
-        $componentId = (int) $db->setQuery($query)->loadResult();
+        $db          = Factory::getContainer()->get(DatabaseInterface::class);
+        $componentId = $this->getComponentId();
 
         if (!$componentId) {
             return;
