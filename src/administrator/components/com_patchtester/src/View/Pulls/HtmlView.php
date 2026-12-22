@@ -131,7 +131,6 @@ class HtmlView extends BaseHtmlView
         }
 
         $this->addToolbar();
-        Text::script('COM_PATCHTESTER_CONFIRM_RESET');
 
         parent::display($tpl);
     }
@@ -149,7 +148,10 @@ class HtmlView extends BaseHtmlView
         if (!\count($this->envErrors)) {
             $toolbar = $this->getDocument()->getToolbar();
             $toolbar->appendButton('Popup', 'sync', 'COM_PATCHTESTER_TOOLBAR_FETCH_DATA', 'index.php?option=com_patchtester&view=fetch&task=fetch&tmpl=component', 500, 210, 0, 0, 'window.parent.location.reload()', Text::_('COM_PATCHTESTER_HEADING_FETCH_DATA'));
-            $toolbar->appendButton('Standard', 'expired', 'COM_PATCHTESTER_TOOLBAR_RESET', 'reset.reset', false);
+            $toolbar->confirmButton('reset', 'COM_PATCHTESTER_TOOLBAR_RESET', 'reset.reset')
+                ->icon('icon-expired')
+                ->message('COM_PATCHTESTER_CONFIRM_RESET')
+                ->listCheck(false);
         }
 
         ToolbarHelper::preferences('com_patchtester');
