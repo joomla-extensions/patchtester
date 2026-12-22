@@ -32,7 +32,7 @@ class GitHub
      * @var    string
      * @since  __DEPLOY_VERSION__
      */
-    public const API_VERSION = '2022-11-28';
+    public const API_VERSION = '2026-03-10';
 
     /**
      * Options for the connector.
