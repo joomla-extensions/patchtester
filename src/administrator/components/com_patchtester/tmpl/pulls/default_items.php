@@ -77,7 +77,7 @@ foreach ($this->items as $i => $item) :
                 <div class="col-md-auto">
                 <?php foreach ($item->labels as $label) :
                     ?>
-                    <span class="badge" style="color: #<?php echo Helper::getLabelTextColor($label->color); ?>; background-color: #<?php echo $label->color; ?>"><?php echo $label->name; ?></span>
+                    <span class="badge patchtester-label" style="<?php echo Helper::getLabelStyle($label->color); ?>"><?php echo $this->escape($label->name); ?></span>
                     <?php
                 endforeach; ?>
                 </div>

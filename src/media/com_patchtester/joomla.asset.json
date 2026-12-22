@@ -27,11 +27,17 @@
       "uri": "com_patchtester/octicons.css"
     },
     {
+      "name": "com_patchtester.labels",
+      "type": "style",
+      "uri": "com_patchtester/labels.css"
+    },
+    {
       "name": "com_patchtester.patchtester",
       "type": "preset",
       "dependencies": [
         "com_patchtester.patchtester#script",
-        "com_patchtester.octicons#style"
+        "com_patchtester.octicons#style",
+        "com_patchtester.labels#style"
       ]
     }
   ]
