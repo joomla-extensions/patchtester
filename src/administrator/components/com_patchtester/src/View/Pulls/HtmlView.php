@@ -147,13 +147,20 @@ class HtmlView extends BaseHtmlView
         ToolbarHelper::title(Text::_('COM_PATCHTESTER'), 'patchtester fas fa-save');
         if (!\count($this->envErrors)) {
             $toolbar = $this->getDocument()->getToolbar();
-            $toolbar->appendButton('Popup', 'sync', 'COM_PATCHTESTER_TOOLBAR_FETCH_DATA', 'index.php?option=com_patchtester&view=fetch&task=fetch&tmpl=component', 500, 210, 0, 0, 'window.parent.location.reload()', Text::_('COM_PATCHTESTER_HEADING_FETCH_DATA'));
+            // The page is reloaded when the dialog closes, see patchtester.js
+            $toolbar->popupButton('sync', 'COM_PATCHTESTER_TOOLBAR_FETCH_DATA')
+                ->icon('icon-sync')
+                ->popupType('iframe')
+                ->url('index.php?option=com_patchtester&view=fetch&task=fetch&tmpl=component')
+                ->modalWidth('500px')
+                ->modalHeight('300px')
+                ->textHeader(Text::_('COM_PATCHTESTER_HEADING_FETCH_DATA'));
             $toolbar->confirmButton('reset', 'COM_PATCHTESTER_TOOLBAR_RESET', 'reset.reset')
                 ->icon('icon-expired')
                 ->message('COM_PATCHTESTER_CONFIRM_RESET')
                 ->listCheck(false);
         }
 
-        ToolbarHelper::preferences('com_patchtester');
+        $this->getDocument()->getToolbar()->preferences('com_patchtester');
     }
 }

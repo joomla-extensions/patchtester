@@ -77,7 +77,7 @@ class PatchFetcher {
             this.request('fetch');
           } else {
             document.getElementById('progress').remove();
-            window.parent.document.querySelector('#modal-sync button.btn-close').click();
+            window.parent.Joomla.Modal.getCurrent().close();
           }
         } catch (error) {
           try {
