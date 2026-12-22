@@ -42,7 +42,7 @@ $manifestFiles    = [
 $updateServerFile = '/manifest.xml';
 
 // Check arguments (exit if incorrect cli arguments).
-$opts = getopt('v:', array('exclude-manifest'));
+$opts = getopt('v:', ['exclude-manifest']);
 
 if (empty($opts['v'])) {
     usage($argv[0]);
@@ -72,17 +72,17 @@ setlocale(LC_ALL, 'en_GB');
 date_default_timezone_set('Europe/London');
 
 // Make sure file and folder permissions are set correctly.
-umask(022);
+umask(0o22);
 
 // Set version properties.
 $versionSubParts = explode('.', $versionParts[0]);
 
-$version = array(
+$version = [
     'main'      => $versionSubParts[0] . '.' . $versionSubParts[1],
     'release'   => $versionSubParts[0] . '.' . $versionSubParts[1] . '.' . $versionSubParts[2],
     'dev_devel' => $versionSubParts[2] . (!empty($versionParts[1]) ? '-' . $versionParts[1] : '') . (!empty($versionParts[2]) ? '-' . $versionParts[2] : ''),
     'credate'   => date('Y-m-d'),
-);
+];
 
 // Prints version information.
 echo PHP_EOL;
@@ -94,7 +94,7 @@ echo '- Dev Level:' . PHP_TAB . PHP_TAB . $version['dev_devel'] . PHP_EOL;
 echo '- Creation date:' . PHP_TAB . $version['credate'] . PHP_EOL;
 echo PHP_EOL;
 
-$rootPath = dirname(__DIR__, 2);
+$rootPath = \dirname(__DIR__, 2);
 
 // Updates the version and creation date in the manifest files of the package, the component and the plugin.
 foreach ($manifestFiles as $manifestFile) {

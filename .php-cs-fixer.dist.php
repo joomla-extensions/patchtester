@@ -34,6 +34,7 @@ $finder = PhpCsFixer\Finder::create()
     ->in(
         [
             __DIR__ . '/src',
+            __DIR__ . '/build/patchtester',
         ]
     )
     // Ignore template files as PHP CS fixer can't handle them properly
