@@ -65,7 +65,7 @@ abstract class Helper
      *
      * @return  Registry  The options, with the proxy settings if a proxy is enabled.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public static function addProxyOptions(Registry $options): Registry
     {
@@ -96,7 +96,7 @@ abstract class Helper
      *
      * @return  string  The CSS variables, for the style attribute.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public static function getLabelStyle(string $color): string
     {

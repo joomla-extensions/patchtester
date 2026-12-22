@@ -23,7 +23,7 @@ use Joomla\Plugin\Console\Patchtester\Extension\Patchtester;
 /**
  * The patch tester console plugin service provider.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  5.1.0
  */
 return new class () implements ServiceProviderInterface {
     /**
@@ -33,7 +33,7 @@ return new class () implements ServiceProviderInterface {
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function register(Container $container): void
     {

@@ -23,7 +23,7 @@ use Joomla\Registry\Registry;
 /**
  * Reads and stores the options of the patch tester component
  *
- * @since  __DEPLOY_VERSION__
+ * @since  5.1.0
  */
 class Options
 {
@@ -32,7 +32,7 @@ class Options
      *
      * @param   DatabaseInterface  $db  The database driver.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function __construct(private DatabaseInterface $db)
     {
@@ -43,7 +43,7 @@ class Options
      *
      * @return  array  The values indexed by the name of the option.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function getAll(): array
     {
@@ -67,7 +67,7 @@ class Options
      *
      * @throws  \InvalidArgumentException  If the option or the value is not valid.
      * @throws  \RuntimeException  If the options could not be saved.
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function set(string $name, string $value): void
     {
@@ -120,7 +120,7 @@ class Options
      * @return  \SimpleXMLElement[]  The fields indexed by name.
      *
      * @throws  \RuntimeException
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function getFields(): array
     {
@@ -146,7 +146,7 @@ class Options
      * @return  Extension
      *
      * @throws  \RuntimeException
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function loadExtension(): Extension
     {

@@ -658,7 +658,7 @@ class PullModel extends BaseDatabaseModel
      *
      * @return  bool  True if the file is a non-production file | False otherwise.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function isNonProductionFile(string $filename): bool
     {

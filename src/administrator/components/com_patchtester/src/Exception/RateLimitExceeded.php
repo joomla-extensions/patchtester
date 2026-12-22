@@ -12,7 +12,7 @@ namespace Joomla\Component\Patchtester\Administrator\Exception;
 /**
  * Exception for a request which GitHub refused because of the rate limit
  *
- * @since  __DEPLOY_VERSION__
+ * @since  5.1.0
  */
 class RateLimitExceeded extends UnexpectedResponse
 {

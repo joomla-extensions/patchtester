@@ -26,7 +26,7 @@ use Joomla\Plugin\Console\Patchtester\Options;
 /**
  * Plugin to add the patch tester commands to the Joomla CLI
  *
- * @since  __DEPLOY_VERSION__
+ * @since  5.1.0
  */
 final class Patchtester extends CMSPlugin implements SubscriberInterface
 {
@@ -37,7 +37,7 @@ final class Patchtester extends CMSPlugin implements SubscriberInterface
      *
      * @return  array
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public static function getSubscribedEvents(): array
     {
@@ -49,7 +49,7 @@ final class Patchtester extends CMSPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function registerCommands(): void
     {

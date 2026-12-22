@@ -26,7 +26,7 @@ use Joomla\Database\ParameterType;
 /**
  * Installation class to perform additional changes during install/update of the package
  *
- * @since  __DEPLOY_VERSION__
+ * @since  5.1.0
  */
 class Pkg_PatchtesterInstallerScript extends InstallerScript
 {
@@ -34,7 +34,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      * Whether the console plugin was installed before this installation
      *
      * @var    boolean
-     * @since  __DEPLOY_VERSION__
+     * @since  5.1.0
      */
     private bool $hadConsolePlugin = false;
 
@@ -42,14 +42,14 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      * Whether the component was installed before this installation
      *
      * @var    boolean
-     * @since  __DEPLOY_VERSION__
+     * @since  5.1.0
      */
     private bool $hadComponent = false;
 
     /**
      * Extension script constructor.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function __construct()
     {
@@ -65,7 +65,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  boolean  True to continue the installation
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function preflight($type, $parent)
     {
@@ -88,7 +88,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function install(PackageAdapter $parent): void
     {
@@ -103,7 +103,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function update(PackageAdapter $parent): void
     {
@@ -117,7 +117,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function uninstall(PackageAdapter $parent): void
     {
@@ -134,7 +134,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function showMessage(string $text): void
     {
@@ -153,7 +153,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function loadComponentLanguage(): void
     {
@@ -167,7 +167,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  integer  The extension ID, 0 when the component is not installed
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function getComponentId(): int
     {
@@ -189,7 +189,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function postflight(string $type, PackageAdapter $parent): void
     {
@@ -208,7 +208,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function enableConsolePlugin(): void
     {
@@ -229,7 +229,7 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
      *
      * @return  Extension  The extension record, this is empty if the plugin is not installed
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function loadConsolePlugin(): Extension
     {
@@ -242,11 +242,11 @@ class Pkg_PatchtesterInstallerScript extends InstallerScript
     /**
      * Remove the update sites of the component, updates are now provided for the package.
      *
-     * Before version __DEPLOY_VERSION__ the component was installed on its own and had its own update site.
+     * Before version 5.1.0 the component was installed on its own and had its own update site.
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function removeComponentUpdateSites(): void
     {

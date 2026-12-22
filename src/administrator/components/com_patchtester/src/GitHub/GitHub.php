@@ -30,7 +30,7 @@ class GitHub
      * The version of the GitHub REST API the requests are written for
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  5.1.0
      */
     public const API_VERSION = '2026-03-10';
 
@@ -208,7 +208,7 @@ class GitHub
      * @return  void
      *
      * @throws  RateLimitExceeded
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     protected function checkRateLimit(Response $response): void
     {
@@ -242,7 +242,7 @@ class GitHub
      *
      * @return  array  The URLs indexed by their relation, e.g. next or last.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public static function getLinks(Response $response): array
     {
@@ -264,7 +264,7 @@ class GitHub
      *
      * @return  integer  The number of the last page, 1 if there is only one page.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public static function getLastPage(Response $response): int
     {
@@ -340,7 +340,7 @@ class GitHub
      *
      * @return  Response
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function getFilePathsForPullRequests(string $user, string $repo, array $cursors): Response
     {

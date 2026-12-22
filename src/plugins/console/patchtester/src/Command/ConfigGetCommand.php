@@ -25,7 +25,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Console command to display the value of an option of the patch tester
  *
- * @since  __DEPLOY_VERSION__
+ * @since  5.1.0
  */
 class ConfigGetCommand extends AbstractCommand
 {
@@ -33,7 +33,7 @@ class ConfigGetCommand extends AbstractCommand
      * The default command name
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  5.1.0
      */
     protected static $defaultName = 'patchtester:config:get';
 
@@ -42,7 +42,7 @@ class ConfigGetCommand extends AbstractCommand
      *
      * @param   Options  $options  The options of the patch tester.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     public function __construct(private Options $options)
     {
@@ -54,7 +54,7 @@ class ConfigGetCommand extends AbstractCommand
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     protected function configure(): void
     {
@@ -76,7 +76,7 @@ class ConfigGetCommand extends AbstractCommand
      *
      * @return  integer  The command exit code
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {

@@ -102,4 +102,38 @@
 		</tags>
 		<targetplatform name="joomla" version="[56].[01234]" />
 	</update>
+	<update>
+		<name>Joomla! Patch Tester</name>
+		<description>Joomla! CMS Patch Tester</description>
+		<element>com_patchtester</element>
+		<type>component</type>
+		<version>5.1.0</version>
+		<client>administrator</client>
+		<infourl title="Joomla! Patch Tester">https://github.com/joomla-extensions/patchtester/releases/tag/5.1.0</infourl>
+		<downloads>
+			<downloadurl type="full" format="zip">https://github.com/joomla-extensions/patchtester/releases/download/5.1.0/pkg_patchtester_5.1.0.zip</downloadurl>
+		</downloads>
+		<sha384>e00710dae8239d7fb2f5641f68c5a6cc6222512d950b808c2d70f6ca707447566e3454a0c62bd81b36a0b979d14576e2</sha384>
+		<tags>
+			<tag>stable</tag>
+		</tags>
+		<targetplatform name="joomla" version="[56].[01234]" />
+	</update>
+	<update>
+		<name>Joomla! Patch Tester</name>
+		<description>Joomla! CMS Patch Tester</description>
+		<element>pkg_patchtester</element>
+		<type>package</type>
+		<version>5.1.0</version>
+		<client>site</client>
+		<infourl title="Joomla! Patch Tester">https://github.com/joomla-extensions/patchtester/releases/tag/5.1.0</infourl>
+		<downloads>
+			<downloadurl type="full" format="zip">https://github.com/joomla-extensions/patchtester/releases/download/5.1.0/pkg_patchtester_5.1.0.zip</downloadurl>
+		</downloads>
+		<sha384>e00710dae8239d7fb2f5641f68c5a6cc6222512d950b808c2d70f6ca707447566e3454a0c62bd81b36a0b979d14576e2</sha384>
+		<tags>
+			<tag>stable</tag>
+		</tags>
+		<targetplatform name="joomla" version="[56].[01234]" />
+	</update>
 </updates>

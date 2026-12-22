@@ -491,7 +491,7 @@ class PullsModel extends ListModel
      *
      * @return  int[]  The numbers of the pull requests with Vue files
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function getPullsWithVueFiles(array $pullIds): array
     {
@@ -551,7 +551,7 @@ class PullsModel extends ListModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   5.1.0
      */
     private function logVueCheckError(string $message): void
     {
