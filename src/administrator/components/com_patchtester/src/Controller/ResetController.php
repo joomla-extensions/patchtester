@@ -9,7 +9,6 @@
 
 namespace Joomla\Component\Patchtester\Administrator\Controller;
 
-use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
@@ -53,25 +52,12 @@ class ResetController extends BaseController
 
             // Check the applied patches in the database first
             $appliedPatches = $testsModel->getAppliedPatches();
-            $params         = ComponentHelper::getParams('com_patchtester');
-            // Decide based on repository settings whether patch will be applied through Github or CIServer
-            if ((bool) $params->get('ci_switch', 1)) {
-                // Let's try to cleanly revert all applied patches with ci
-                foreach ($appliedPatches as $patch) {
-                    try {
-                        $pullModel->revertWithCIServer($patch->id);
-                    } catch (\RuntimeException $e) {
-                        $revertErrored = true;
-                    }
-                }
-            } else {
-                // Let's try to cleanly revert all applied patches
-                foreach ($appliedPatches as $patch) {
-                    try {
-                        $pullModel->revertWithGitHub($patch->id);
-                    } catch (\RuntimeException $e) {
-                        $revertErrored = true;
-                    }
+            // Let's try to cleanly revert all applied patches
+            foreach ($appliedPatches as $patch) {
+                try {
+                    $pullModel->revertWithGitHub($patch->id);
+                } catch (\RuntimeException $e) {
+                    $revertErrored = true;
                 }
             }
 

@@ -9,7 +9,6 @@
 
 namespace Joomla\Component\Patchtester\Administrator\Model;
 
-use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
@@ -678,7 +677,6 @@ class PullModel extends BaseDatabaseModel
 
     /**
      * Reverts the specified pull request
-     * However uses different methods for different repositories.
      *
      * @param   int  $id  ID of the pull request to revert
      *
@@ -689,98 +687,7 @@ class PullModel extends BaseDatabaseModel
      */
     public function revert(int $id): bool
     {
-        $params = ComponentHelper::getParams('com_patchtester');
-        // Decide based on repository settings whether patch will be applied through Github or CIServer
-        if ((bool)$params->get('ci_switch', 0)) {
-            return $this->revertWithCIServer($id);
-        }
-
         return $this->revertWithGitHub($id);
-    }
-
-    /**
-     * Reverts the specified pull request with CIServer options
-     *
-     * @param   int  $id  ID of the pull request to revert
-     *
-     * @return  bool
-     *
-     * @throws  \RuntimeException
-     * @since   3.0
-     */
-    public function revertWithCIServer(int $id): bool
-    {
-        // Get the CIServer Registry
-        $ciSettings = Helper::initializeCISettings();
-        $testRecord = $this->getTestRecord($id);
-        // We don't want to restore files from an older version
-        if ($testRecord->applied_version !== JVERSION) {
-            return $this->removeTest($testRecord);
-        }
-
-        $files = json_decode($testRecord->data, false);
-        if (!$files) {
-            throw new \RuntimeException(
-                Text::sprintf(
-                    'COM_PATCHTESTER_ERROR_READING_DATABASE_TABLE',
-                    __METHOD__,
-                    htmlentities($testRecord->data)
-                )
-            );
-        }
-
-        $backupsPath = $ciSettings->get('folder.backups')
-            . "/$testRecord->pull_id";
-        foreach ($files as $file) {
-            try {
-                $filePath = explode("\\", $file);
-                array_pop($filePath);
-                $filePath = implode("\\", $filePath);
-                // Delete file from root of it exists
-                if (file_Exists(JPATH_ROOT . "/$file")) {
-                    File::delete(JPATH_ROOT . "/$file");
-                    // Move from backup, if it exists there
-                    if (file_exists($backupsPath . '/' . $file)) {
-                        File::move(
-                            $backupsPath . '/' . $file,
-                            JPATH_ROOT . '/' . $file
-                        );
-                    }
-
-                    // If folder is empty, remove it as well
-                    if (\count(glob(JPATH_ROOT . '/' . $filePath . '/*')) === 0) {
-                        Folder::delete(JPATH_ROOT . '/' . $filePath);
-                    }
-                } elseif (file_exists($backupsPath . '/' . $file)) {
-                    // Move from backup, if file exists there - got deleted by patch
-                    if (!file_exists(JPATH_ROOT . '/' . $filePath)) {
-                        Folder::create(JPATH_ROOT . '/' . $filePath);
-                    }
-
-                    File::move(
-                        $backupsPath . '/' . $file,
-                        JPATH_ROOT . '/' . $file
-                    );
-                }
-            } catch (\RuntimeException $exception) {
-                throw new \RuntimeException(
-                    Text::sprintf(
-                        'COM_PATCHTESTER_FAILED_REVERT_PATCH',
-                        $file,
-                        $exception->getMessage()
-                    )
-                );
-            }
-        }
-
-        Folder::delete($backupsPath);
-        // Update the autoloader file
-        $this->namespaceMapper->create();
-        // Change the media version
-        $version = new Version();
-        $version->refreshMediaVersion();
-
-        return $this->removeTest($testRecord);
     }
 
     /**
