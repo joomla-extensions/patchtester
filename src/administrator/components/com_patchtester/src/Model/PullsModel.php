@@ -14,7 +14,9 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Model\ListModel;
+use Joomla\Component\Patchtester\Administrator\Exception\RateLimitExceeded;
 use Joomla\Component\Patchtester\Administrator\Exception\UnexpectedResponse;
+use Joomla\Component\Patchtester\Administrator\GitHub\GitHub;
 use Joomla\Component\Patchtester\Administrator\GithubCredentialsTrait;
 use Joomla\Component\Patchtester\Administrator\Helper\Helper;
 use Joomla\Database\DatabaseQuery;
@@ -347,6 +349,9 @@ class PullsModel extends ListModel
                 $batchSize
             );
             $pulls         = json_decode((string) $pullsResponse->getBody());
+        } catch (RateLimitExceeded $exception) {
+            // The message already explains what happened and what to do
+            throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
         } catch (UnexpectedResponse $exception) {
             throw new \RuntimeException(
                 Text::sprintf(
@@ -360,31 +365,7 @@ class PullsModel extends ListModel
 
         // If this is page 1, let's check to see if we need to paginate
         if ($page === 1) {
-            // Default this to being a single page of results
-            $lastPage = 1;
-            if ($linkHeader = $pullsResponse->getHeader('link')) {
-                // The `joomla/http` 2.0 package uses PSR-7 Responses which has a different format for headers, check for this
-                if (\is_array($linkHeader)) {
-                    $linkHeader = $linkHeader[0];
-                }
-
-                preg_match(
-                    '/(\?page=[0-9]{1,3}&per_page=' . $batchSize
-                    . '+>; rel=\"last\")/',
-                    $linkHeader,
-                    $matches
-                );
-
-                if ($matches && isset($matches[0])) {
-                    $pageSegment = str_replace(
-                        '&per_page=' . $batchSize,
-                        '',
-                        $matches[0]
-                    );
-                    preg_match('/\d+/', $pageSegment, $pages);
-                    $lastPage = (int)$pages[0];
-                }
-            }
+            $lastPage = GitHub::getLastPage($pullsResponse);
         }
 
         // If there are no pulls to insert then bail, assume we're finished

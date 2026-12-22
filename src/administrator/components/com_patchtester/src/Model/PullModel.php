@@ -17,6 +17,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Version;
+use Joomla\Component\Patchtester\Administrator\Exception\RateLimitExceeded;
 use Joomla\Component\Patchtester\Administrator\Exception\UnexpectedResponse;
 use Joomla\Component\Patchtester\Administrator\GitHub\GitHub;
 use Joomla\Component\Patchtester\Administrator\GithubCredentialsTrait;
@@ -337,6 +338,9 @@ class PullModel extends BaseDatabaseModel
         try {
             $rateResponse = $github->getRateLimit();
             $rate         = json_decode((string) $rateResponse->getBody(), false);
+        } catch (RateLimitExceeded $exception) {
+            // The message already explains what happened and what to do
+            throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
         } catch (UnexpectedResponse $exception) {
             throw new \RuntimeException(
                 Text::sprintf(
@@ -365,6 +369,9 @@ class PullModel extends BaseDatabaseModel
                 $id
             );
             $pull         = json_decode((string) $pullResponse->getBody(), false);
+        } catch (RateLimitExceeded $exception) {
+            // The message already explains what happened and what to do
+            throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
         } catch (UnexpectedResponse $exception) {
             throw new \RuntimeException(
                 Text::sprintf(
@@ -537,6 +544,9 @@ class PullModel extends BaseDatabaseModel
 
         try {
             $files = $this->getFiles($id, 1);
+        } catch (RateLimitExceeded $exception) {
+            // The message already explains what happened and what to do
+            throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
         } catch (UnexpectedResponse $exception) {
             throw new \RuntimeException(
                 Text::sprintf(
@@ -623,6 +633,9 @@ class PullModel extends BaseDatabaseModel
                                 )
                             ),
                         };
+                    } catch (RateLimitExceeded $exception) {
+                        // The message already explains what happened and what to do
+                        throw new \RuntimeException($exception->getMessage(), $exception->getCode(), $exception);
                     } catch (UnexpectedResponse $exception) {
                         throw new \RuntimeException(
                             Text::sprintf(
@@ -748,34 +761,18 @@ class PullModel extends BaseDatabaseModel
      */
     private function getFiles(int $id, int $page, array $files = []): array
     {
-        $github        = Helper::initializeGithub();
-        $filesResponse = $github->getFilesForPullRequest(
-            $this->getState()->get('github_user'),
-            $this->getState()->get('github_repo'),
-            $id,
-            $page
-        );
-        $files         = array_merge($files, json_decode((string) $filesResponse->getBody(), false));
-        $lastPage      = 1;
-        $headers       = $filesResponse->getHeaders();
+        $github = Helper::initializeGithub();
 
-        if (!isset($headers['link'])) {
-            return $files;
-        }
-
-        preg_match(
-            '/(\?page=[0-9]{1,3}>; rel=\"last\")/',
-            $headers['link'][0],
-            $matches
-        );
-        if ($matches && isset($matches[0])) {
-            preg_match('/\d+/', $matches[0], $pages);
-            $lastPage = (int)$pages[0];
-        }
-
-        if ($page <= $lastPage) {
-            $files = $this->getFiles($id, ++$page, $files);
-        }
+        // Follow the Link header of the response until there is no next page
+        do {
+            $filesResponse = $github->getFilesForPullRequest(
+                $this->getState()->get('github_user'),
+                $this->getState()->get('github_repo'),
+                $id,
+                $page++
+            );
+            $files = array_merge($files, json_decode((string) $filesResponse->getBody(), false));
+        } while (isset(GitHub::getLinks($filesResponse)['next']));
 
         return $files;
     }
