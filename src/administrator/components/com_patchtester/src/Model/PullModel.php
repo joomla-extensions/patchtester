@@ -40,18 +40,21 @@ class PullModel extends BaseDatabaseModel
     use GithubCredentialsTrait;
 
     /**
-     * Array containing top level non-production folders
+     * Array containing non-production folders, relative to the repository root
      *
      * @var    array
      * @since  2.0
      */
     protected array $nonProductionFolders
         = [
+            '.devcontainer',
+            '.github',
+            'administrator/components/com_media/resources',
             'build',
             'docs',
             'installation',
+            'media_source',
             'tests',
-            '.github',
         ];
 
     /**
@@ -63,15 +66,29 @@ class PullModel extends BaseDatabaseModel
     protected array $nonProductionFiles
         = [
             '.drone.yml',
+            '.editorconfig',
+            '.git-blame-ignore-revs',
             '.gitignore',
+            '.php-cs-fixer.dist.php',
             '.php_cs',
             '.travis.yml',
+            'CODE_OF_CONDUCT.md',
             'README.md',
+            'acceptance.suite.yml',
             'build.xml',
             'composer.json',
             'composer.lock',
+            'crowdin.yml',
+            'cypress.config.dist.mjs',
+            'package-lock.json',
+            'package.json',
+            'phpstan-baseline.neon',
+            'phpstan.neon',
+            'phpunit-windows.xml.dist',
             'phpunit.xml.dist',
+            'renovate.json',
             'robots.txt.dist',
+            'ruleset.xml',
             'travisci-phpunit.xml',
             'LICENSE',
             'RoboFile.dist.ini',
@@ -757,20 +774,14 @@ class PullModel extends BaseDatabaseModel
     {
         $parsedFiles = [];
         /*
-        * Check if the patch tester is running in a development environment
+        * Check if the patch tester is running in a full development checkout
         * If we are not in development, we'll need to check the exclusion lists
+        * The installation folder alone is not enough, e.g. a nightly build has it without the other development files
         */
-        $isDev = file_exists(JPATH_INSTALLATION . '/index.php');
+        $isDev = file_exists(JPATH_INSTALLATION . '/index.php') && is_dir(JPATH_ROOT . '/tests');
         foreach ($files as $file) {
-            if (!$isDev) {
-                $filePath = explode('/', $file->filename);
-                if (\in_array($filePath[0], $this->nonProductionFiles, true)) {
-                    continue;
-                }
-
-                if (\in_array($filePath[0], $this->nonProductionFolders, true)) {
-                    continue;
-                }
+            if (!$isDev && $this->isNonProductionFile($file->filename)) {
+                continue;
             }
 
             // Sometimes the repo filename is not the production file name
@@ -805,6 +816,30 @@ class PullModel extends BaseDatabaseModel
         }
 
         return $parsedFiles;
+    }
+
+    /**
+     * Check if a repository file is not part of an installed site
+     *
+     * @param   string  $filename  The filename relative to the repository root
+     *
+     * @return  bool  True if the file is a non-production file | False otherwise.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function isNonProductionFile(string $filename): bool
+    {
+        if (\in_array($filename, $this->nonProductionFiles, true)) {
+            return true;
+        }
+
+        foreach ($this->nonProductionFolders as $folder) {
+            if (str_starts_with($filename, $folder . '/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
